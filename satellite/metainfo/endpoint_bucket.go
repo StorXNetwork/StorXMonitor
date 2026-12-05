@@ -6,7 +6,6 @@ package metainfo
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"cloud.google.com/go/pubsub/v2"
@@ -475,8 +474,8 @@ func (endpoint *Endpoint) DeleteBucket(ctx context.Context, req *pb.BucketDelete
 		}
 	}
 
-	// If bucket has immutability rules, allow delete only after retention period from latest object created_at.
-	if bucketData.ImmutabilityRules.Immutability && bucketData.ImmutabilityRules.RetentionPeriod > 0 {
+	// ImmutabilityRules: timed retention opens after period; permanent (period<=0) never opens.
+	if bucketData.ImmutabilityRules.Immutability {
 		latestCreatedAt, hasObjects, err := endpoint.metabase.GetBucketLatestObjectCreatedAt(ctx, metabase.BucketEmpty{
 			ProjectID:  keyInfo.ProjectID,
 			BucketName: metabase.BucketName(bucketData.Name),
@@ -484,11 +483,8 @@ func (endpoint *Endpoint) DeleteBucket(ctx context.Context, req *pb.BucketDelete
 		if err != nil {
 			return nil, err
 		}
-		if hasObjects {
-			expiry := latestCreatedAt.AddDate(0, 0, bucketData.ImmutabilityRules.RetentionPeriod)
-			if time.Now().Before(expiry) {
-				return nil, rpcstatus.Error(rpcstatus.PermissionDenied, fmt.Sprintf("bucket is immutable until %s", expiry.Format(time.RFC3339)))
-			}
+		if hasObjects && bucketData.ImmutabilityRules.BlocksDelete(latestCreatedAt, time.Now()) {
+			return nil, rpcstatus.Error(rpcstatus.PermissionDenied, bucketData.ImmutabilityRules.DeleteDeniedMessage("bucket", latestCreatedAt))
 		}
 	}
 
@@ -1044,23 +1040,10 @@ func convertProtoToBucket(req *pb.BucketCreateRequest, keyInfo *console.APIKeyIn
 		},
 	}
 
-	// Set default immutability rules for automated backup buckets
-	bucketName := strings.ToLower(bucket.Name)
-	if bucketName == "cyberls-gmail" || bucketName == "gmail" || bucketName == "cyberls-drive" || bucketName == "google-drive" || bucketName == "google-photos" ||
-		bucketName == "cyberls-calendar" || bucketName == "cyberls-contacts" ||
-		bucketName == "outlook" || bucketName == "outlook-calendar" || bucketName == "outlook-contacts" ||
-		bucketName == "outlook-onedrive" || bucketName == "outlook-sharepoint" ||
-		bucketName == "outlook-teams" || bucketName == "outlook-groups" {
-		bucket.ImmutabilityRules = buckets.ImmutabilityRules{
-			Immutability:    true,
-			RetentionPeriod: 90,
-		}
-	} else {
-		bucket.ImmutabilityRules = buckets.ImmutabilityRules{
-			Immutability:    false,
-			RetentionPeriod: 0,
-		}
-	}
+	// Google Backup / Microsoft Backup reserved vaults: apply existing
+	// ImmutabilityRules on create (same Satellite flow as storxweb). Apps do
+	// not expose lock UI — lock is backend-only for CyberLS network vaults.
+	bucket.ImmutabilityRules = buckets.DefaultImmutabilityRulesForBucket(bucket.Name)
 
 	return bucket, nil
 }

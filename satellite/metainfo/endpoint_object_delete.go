@@ -204,7 +204,7 @@ func (endpoint *Endpoint) DeleteCommittedObject(ctx context.Context, opts Delete
 
 	// TODO(ver): for production we need to avoid somehow additional GetBucket call
 	bucketData, err := endpoint.buckets.GetBucket(ctx, []byte(opts.BucketName), opts.ProjectID)
-	if err == nil && bucketData.ImmutabilityRules.Immutability && bucketData.ImmutabilityRules.RetentionPeriod > 0 {
+	if err == nil && bucketData.ImmutabilityRules.Immutability {
 		var obj metabase.Object
 		if len(opts.Version) == 0 {
 			obj, err = endpoint.metabase.GetObjectLastCommitted(ctx, metabase.GetObjectLastCommitted{ObjectLocation: req})
@@ -215,11 +215,8 @@ func (endpoint *Endpoint) DeleteCommittedObject(ctx context.Context, opts Delete
 				obj, err = endpoint.metabase.GetObjectExactVersion(ctx, metabase.GetObjectExactVersion{ObjectLocation: req, Version: sv.Version()})
 			}
 		}
-		if err == nil {
-			expiry := obj.CreatedAt.AddDate(0, 0, bucketData.ImmutabilityRules.RetentionPeriod)
-			if time.Now().Before(expiry) {
-				return nil, rpcstatus.Error(rpcstatus.PermissionDenied, fmt.Sprintf("object is immutable until %s", expiry.Format(time.RFC3339)))
-			}
+		if err == nil && bucketData.ImmutabilityRules.BlocksDelete(obj.CreatedAt, time.Now()) {
+			return nil, rpcstatus.Error(rpcstatus.PermissionDenied, bucketData.ImmutabilityRules.DeleteDeniedMessage("object", obj.CreatedAt))
 		}
 	}
 
@@ -336,18 +333,11 @@ func (endpoint *Endpoint) DeleteObjectsByPrefix(ctx context.Context, projectID u
 		return 0, nil
 	}
 
-	// If the latest object in the folder has not yet passed retention, block the entire folder delete (do not delete anything).
-	if bucketData.ImmutabilityRules.Immutability && bucketData.ImmutabilityRules.RetentionPeriod > 0 {
-		expiry := latestCreatedAt.AddDate(0, 0, bucketData.ImmutabilityRules.RetentionPeriod)
-		if time.Now().Before(expiry) {
-			return 0, rpcstatus.Error(rpcstatus.PermissionDenied, fmt.Sprintf("folder is immutable until %s", expiry.Format(time.RFC3339)))
-		}
+	// Permanent lock never opens; timed retention blocks until latest object expires.
+	if bucketData.ImmutabilityRules.BlocksDelete(latestCreatedAt, time.Now()) {
+		return 0, rpcstatus.Error(rpcstatus.PermissionDenied, bucketData.ImmutabilityRules.DeleteDeniedMessage("folder", latestCreatedAt))
 	}
 
-	retentionDays := 0
-	if bucketData.ImmutabilityRules.Immutability {
-		retentionDays = bucketData.ImmutabilityRules.RetentionPeriod
-	}
 	now := time.Now()
 
 	err = endpoint.metabase.IterateObjectsAllVersionsWithStatus(ctx, metabase.IterateObjectsWithStatus{
@@ -363,11 +353,8 @@ func (endpoint *Endpoint) DeleteObjectsByPrefix(ctx context.Context, projectID u
 			if entry.IsPrefix {
 				continue
 			}
-			if retentionDays > 0 {
-				expiry := entry.CreatedAt.AddDate(0, 0, retentionDays)
-				if now.Before(expiry) {
-					continue
-				}
+			if bucketData.ImmutabilityRules.BlocksDelete(entry.CreatedAt, now) {
+				continue
 			}
 			_, delErr := endpoint.metabase.DeleteObjectExactVersion(ctx, metabase.DeleteObjectExactVersion{
 				ObjectLocation: metabase.ObjectLocation{
