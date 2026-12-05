@@ -119,6 +119,11 @@ func ParseGatewayS3Token(token string) (*GatewayS3Token, bool) {
 	return &t, true
 }
 
+// ExternalS3UseDedicatedEndpointMsg is returned when PUT /storage-destination
+// receives mode=external_s3. Microsoft 365 BYOS must use PUT /external-s3 and
+// outlook-* customer buckets (never cyberls-gmail / cyberls-drive).
+const ExternalS3UseDedicatedEndpointMsg = "use PUT /external-s3 to save external S3 credentials (Microsoft 365 BYOS: create outlook, outlook-calendar, outlook-contacts, outlook-onedrive, outlook-sharepoint, outlook-teams on your S3); PUT /storage-destination only accepts default or own_nodes"
+
 // NormalizeStorageDestinationMode validates and normalizes a mode string.
 func NormalizeStorageDestinationMode(mode string) (string, error) {
 	switch strings.TrimSpace(mode) {

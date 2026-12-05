@@ -356,11 +356,11 @@ func (g *GoogleBackupRestore) RestoreLive(w http.ResponseWriter, r *http.Request
 // Proxies Backup-Tools `GET /restore/jobs` with `token_key` only. Response envelope: `{ message, success, failed }`. List items are metadata only (no progress counters — use `/restore/live` or `/restore/job/{job_id}`). Use top-level `login_id` (not `input_data.email`). DB field is `method` (not `service`).
 // @Tags         google-backup-restore-cron
 // @Produce      json
-// @Param        service    query  string  false  "UI service filter: gmail, drive, photos, calendar, contacts"
-// @Param        method     query  string  false  "Internal method alias (google_drive, etc.)"
+// @Param        service    query  string  false  "UI service filter: gmail, drive, photos, calendar, contacts (Microsoft: outlook, outlook_onedrive, …)"
+// @Param        method     query  string  false  "Internal method alias (google_drive, outlook, …)"
 // @Param        status     query  string  false  "queued, running, completed, partial_completed, failed, cancelled"
-// @Param        search     query  string  false  "Partial match on login_id"
-// @Param        email      query  string  false  "Alias for search (partial login_id)"
+// @Param        search     query  string  false  "Job id (28 / RST-28), login_id, or target_email"
+// @Param        email      query  string  false  "Alias for search"
 // @Param        from_time  query  string  false  "Created-at range start (YYYY-MM-DD or RFC3339)"
 // @Param        to_time    query  string  false  "Created-at range end (YYYY-MM-DD end-of-day or RFC3339)"
 // @Param        limit      query  string  false  "Max jobs (default 20, max 100)"

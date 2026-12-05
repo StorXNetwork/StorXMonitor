@@ -6883,6 +6883,10 @@ func (s *Service) CreateAPIKey(ctx context.Context, projectID uuid.UUID, name st
 		return nil, nil, Error.Wrap(err)
 	}
 
+	if err := s.enforceActiveMemberSharedVaultAccess(ctx, isMember.project.ID, user.ID); err != nil {
+		return nil, nil, err
+	}
+
 	_, err = s.store.APIKeys().GetByNameAndProjectID(ctx, name, isMember.project.ID)
 	if err == nil {
 		return nil, nil, ErrValidation.New(apiKeyWithNameExistsErrMsg)
@@ -6955,6 +6959,16 @@ func (s *Service) GenCreateAPIKey(ctx context.Context, requestInfo CreateAPIKeyR
 	}
 
 	projectID := isMember.project.ID
+
+	if err := s.enforceActiveMemberSharedVaultAccess(ctx, projectID, user.ID); err != nil {
+		status := http.StatusInternalServerError
+		if ErrForbidden.Has(err) {
+			status = http.StatusForbidden
+		} else if ErrUnauthorized.Has(err) {
+			status = http.StatusUnauthorized
+		}
+		return nil, api.HTTPError{Status: status, Err: err}
+	}
 
 	_, err = s.store.APIKeys().GetByNameAndProjectID(ctx, requestInfo.Name, projectID)
 	if err == nil {
@@ -7047,9 +7061,13 @@ func (s *Service) GenGetAPIKeys(ctx context.Context, projectID uuid.UUID, search
 		status := http.StatusInternalServerError
 		if ErrAPIKeyRequest.Has(err) {
 			status = http.StatusBadRequest
+		} else if ErrForbidden.Has(err) {
+			status = http.StatusForbidden
+		} else if ErrUnauthorized.Has(err) {
+			status = http.StatusUnauthorized
 		}
 
-		return nil, s.convertToHTTPError(ctx, Error.Wrap(err), status)
+		return nil, api.HTTPError{Status: status, Err: err}
 	}
 
 	return akp, api.HTTPError{}
@@ -7161,6 +7179,10 @@ func (s *Service) GetAllAPIKeyNamesByProjectID(ctx context.Context, projectID uu
 		return nil, ErrUnauthorized.Wrap(err)
 	}
 
+	if err := s.enforceActiveMemberSharedVaultAccess(ctx, isMember.project.ID, user.ID); err != nil {
+		return nil, err
+	}
+
 	names, err = s.store.APIKeys().GetAllNamesByProjectID(ctx, isMember.project.ID)
 	if err != nil {
 		return nil, Error.Wrap(err)
@@ -7216,6 +7238,10 @@ func (s *Service) GetAPIKeys(ctx context.Context, reqProjectID uuid.UUID, cursor
 	}
 
 	projectID := isMember.project.ID
+
+	if err := s.enforceActiveMemberSharedVaultAccess(ctx, projectID, user.ID); err != nil {
+		return nil, err
+	}
 
 	if cursor.Limit > maxLimit {
 		cursor.Limit = maxLimit

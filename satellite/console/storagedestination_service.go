@@ -68,7 +68,10 @@ func (s *Service) SetStorageDestination(ctx context.Context, req UpsertStorageDe
 		return nil, ErrValidation.Wrap(err)
 	}
 	if mode == StorageDestinationExternalS3 {
-		return nil, ErrValidation.New("use PUT /external-s3 to save S3 credentials")
+		// External S3 credentials and gateway registration live on PUT /external-s3.
+		// Microsoft 365 BYOS vault buckets are outlook-*; Google Backup uses cyberls-*
+		// on its own product UI — never required via this endpoint.
+		return nil, ErrValidation.New("%s", ExternalS3UseDedicatedEndpointMsg)
 	}
 
 	if err = s.applyStorageDestinationPlacement(ctx, user.ID, mode); err != nil {
