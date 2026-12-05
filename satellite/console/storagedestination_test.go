@@ -49,7 +49,11 @@ func TestExternalS3RejectedOnStorageDestinationMessage_MentionsOutlookNotGoogle(
 	// never instruct cyberls-gmail / cyberls-drive.
 	msg := console.ExternalS3UseDedicatedEndpointMsg
 	require.Contains(t, msg, "outlook")
+	require.Contains(t, msg, "outlook-onedrive")
 	require.Contains(t, msg, "/external-s3")
 	require.NotContains(t, msg, "cyberls-gmail")
 	require.NotContains(t, msg, "cyberls-drive")
+	// SharePoint/Teams workloads are UI-hidden; do not require those buckets for BYOS.
+	require.NotContains(t, msg, "outlook-sharepoint")
+	require.NotContains(t, msg, "outlook-teams")
 }
