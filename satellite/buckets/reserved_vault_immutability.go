@@ -4,9 +4,12 @@
 package buckets
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/StorXNetwork/common/uuid"
 )
 
 // PermanentRetentionPeriod marks ImmutabilityRules that never open (delete
@@ -15,6 +18,10 @@ import (
 // keeps the existing timed flow: Immutability + RetentionPeriod > 0 days,
 // then deletes are allowed after expiry. RetentionPeriod == 0 with
 // Immutability follows the legacy storxweb behavior (no timed delete block).
+//
+// NOTE: Versioning (object version preservation) and ImmutabilityRules
+// (delete protection / retention) are independent capabilities. Enabling
+// versioning alone does NOT provide WORM immutability.
 const PermanentRetentionPeriod = -1
 
 // IsGoogleOrMicrosoftReservedVault reports whether name is a reserved vault
@@ -22,9 +29,9 @@ const PermanentRetentionPeriod = -1
 // External S3 (BYOS) does not use this path.
 func IsGoogleOrMicrosoftReservedVault(bucketName string) bool {
 	switch strings.ToLower(strings.TrimSpace(bucketName)) {
-	// Google Backup
+	// Google / CyberLS Backup
 	case "cyberls-gmail", "gmail",
-		"cyberls-drive", "google-drive", "google-cloud", "google-photos",
+		"cyberls-drive", "google-drive", "google-cloud", "google-photos", "cyberls-photos",
 		"cyberls-calendar", "google-calendar",
 		"cyberls-contacts", "google-contacts":
 		return true
@@ -40,6 +47,54 @@ func IsGoogleOrMicrosoftReservedVault(bucketName string) bool {
 	default:
 		return false
 	}
+}
+
+// RequiresDefaultVersioning reports whether a bucket must have S3 object
+// versioning enabled by default on create and ensure-bucket.
+// Applies only to CyberLS-managed Google/Microsoft reserved vaults — never
+// non-reserved buckets (storxweb) and never customer-owned External S3 (BYOS).
+func RequiresDefaultVersioning(bucketName string) bool {
+	return IsGoogleOrMicrosoftReservedVault(bucketName)
+}
+
+// VersioningEnsurer is the minimal DB subset needed to idempotently migrate
+// existing reserved vaults to VersioningEnabled.
+type VersioningEnsurer interface {
+	GetBucketVersioningState(ctx context.Context, bucketName []byte, projectID uuid.UUID) (Versioning, error)
+	EnableBucketVersioning(ctx context.Context, bucketName []byte, projectID uuid.UUID) error
+}
+
+// EnsureReservedVaultVersioning idempotently ensures an existing Google/MS
+// reserved vault has VersioningEnabled:
+//  1. Skips non-reserved buckets.
+//  2. Checks current versioning state.
+//  3. If already VersioningEnabled, returns (false, nil) without touching it.
+//  4. Calls EnableBucketVersioning when unversioned/suspended/unsupported.
+//  5. Verifies GetBucketVersioningState now reports VersioningEnabled.
+//
+// Never disables versioning on subsequent calls.
+func EnsureReservedVaultVersioning(ctx context.Context, db VersioningEnsurer, projectID uuid.UUID, bucketName []byte) (changed bool, err error) {
+	if db == nil || !RequiresDefaultVersioning(string(bucketName)) {
+		return false, nil
+	}
+	state, err := db.GetBucketVersioningState(ctx, bucketName, projectID)
+	if err != nil {
+		return false, err
+	}
+	if state == VersioningEnabled {
+		return false, nil
+	}
+	if err := db.EnableBucketVersioning(ctx, bucketName, projectID); err != nil {
+		return false, err
+	}
+	verified, err := db.GetBucketVersioningState(ctx, bucketName, projectID)
+	if err != nil {
+		return false, err
+	}
+	if verified != VersioningEnabled {
+		return false, ErrBucket.New("reserved vault %q versioning did not transition to enabled (state=%s)", string(bucketName), verified.String())
+	}
+	return true, nil
 }
 
 // DefaultImmutabilityRulesForBucket applies permanent never-open lock only for

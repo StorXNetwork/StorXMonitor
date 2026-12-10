@@ -197,11 +197,15 @@ func (m *MicrosoftBackup) CreateAutoSyncJobs(w http.ResponseWriter, r *http.Requ
 // MicrosoftBackupManualRestoreSwaggerRequest is the UI body for manual restore (1–10 base64 vault keys).
 // microsoft_auth = Backup-Tools JWT from POST /microsoft-backup/microsoft-auth (same role as Google Authorization after google-auth).
 type MicrosoftBackupManualRestoreSwaggerRequest struct {
-	Keys          []string `json:"keys" example:"base64VaultKey1,base64VaultKey2"`
-	MicrosoftAuth string   `json:"microsoft_auth" example:"eyJhbGciOiJIUzI1NiIs..."`
-	ProjectID     string   `json:"project_id,omitempty"`
-	TeamID        string   `json:"team_id,omitempty"`
-	ChannelID     string   `json:"channel_id,omitempty"`
+	Keys             []string          `json:"keys" example:"base64VaultKey1,base64VaultKey2"`
+	MicrosoftAuth    string            `json:"microsoft_auth" example:"eyJhbGciOiJIUzI1NiIs..."`
+	ProjectID        string            `json:"project_id,omitempty"`
+	TeamID           string            `json:"team_id,omitempty"`
+	ChannelID        string            `json:"channel_id,omitempty"`
+	VersionID        string            `json:"version_id,omitempty"`
+	Versions         map[string]string `json:"versions,omitempty"`
+	RestoreMode      string            `json:"restore_mode,omitempty"`
+	ConfirmOverwrite bool              `json:"confirm_overwrite,omitempty"`
 }
 
 // MicrosoftBackupAuthSwaggerRequest is the UI body for POST /microsoft-backup/microsoft-auth.
@@ -220,11 +224,15 @@ func (m *MicrosoftBackup) parseManualRestoreRequest(r *http.Request) (console.Mi
 		auth = strings.TrimPrefix(auth, "Bearer ")
 	}
 	return console.MicrosoftBackupManualRestoreRequest{
-		Keys:          body.Keys,
-		MicrosoftAuth: auth,
-		ProjectID:     body.ProjectID,
-		TeamID:        body.TeamID,
-		ChannelID:     body.ChannelID,
+		Keys:             body.Keys,
+		MicrosoftAuth:    auth,
+		ProjectID:        body.ProjectID,
+		TeamID:           body.TeamID,
+		ChannelID:        body.ChannelID,
+		VersionID:        strings.TrimSpace(body.VersionID),
+		Versions:         body.Versions,
+		RestoreMode:      strings.TrimSpace(body.RestoreMode),
+		ConfirmOverwrite: body.ConfirmOverwrite,
 	}, nil
 }
 

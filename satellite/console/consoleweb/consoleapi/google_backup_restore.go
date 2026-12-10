@@ -82,9 +82,13 @@ func (g *GoogleBackupRestore) parseManualRestoreRequest(r *http.Request) (consol
 		keys = body.IDs
 	}
 	return console.GoogleBackupManualRestoreRequest{
-		GoogleAuth: googleAuth,
-		Keys:       keys,
-		ProjectID:  strings.TrimSpace(body.ProjectID),
+		GoogleAuth:       googleAuth,
+		Keys:             keys,
+		ProjectID:        strings.TrimSpace(body.ProjectID),
+		VersionID:        strings.TrimSpace(body.VersionID),
+		Versions:         body.Versions,
+		RestoreMode:      strings.TrimSpace(body.RestoreMode),
+		ConfirmOverwrite: body.ConfirmOverwrite,
 	}, nil
 }
 

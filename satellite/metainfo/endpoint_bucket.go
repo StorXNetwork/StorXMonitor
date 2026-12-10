@@ -318,6 +318,11 @@ func (endpoint *Endpoint) CreateBucket(ctx context.Context, req *pb.BucketCreate
 	if err != nil {
 		return nil, endpoint.ConvertKnownErrWithMessage(err, "unable to check if bucket exists")
 	} else if exists {
+		// Idempotently migrate existing unversioned reserved Google/MS vaults
+		// to VersioningEnabled on EnsureBucket without affecting normal buckets.
+		if _, vErr := buckets.EnsureReservedVaultVersioning(ctx, endpoint.buckets, keyInfo.ProjectID, req.GetName()); vErr != nil {
+			return nil, endpoint.ConvertKnownErrWithMessage(vErr, "unable to ensure reserved vault versioning")
+		}
 		// When the bucket exists, try to set the attribution.
 		if err := endpoint.ensureAttribution(ctx, req.Header, keyInfo, req.GetName(), nil, bucketReq.Placement, false, true); err != nil {
 			return nil, err
@@ -338,7 +343,7 @@ func (endpoint *Endpoint) CreateBucket(ctx context.Context, req *pb.BucketCreate
 		return nil, rpcstatus.Error(rpcstatus.ResourceExhausted, fmt.Sprintf("number of allocated buckets (%d) exceeded", endpoint.config.ProjectLimits.MaxBuckets))
 	}
 
-	if bucketReq.ObjectLock.Enabled {
+	if bucketReq.ObjectLock.Enabled || buckets.RequiresDefaultVersioning(bucketReq.Name) {
 		bucketReq.Versioning = buckets.VersioningEnabled
 	} else {
 		defaultVersioning, err := endpoint.projects.GetDefaultVersioning(ctx, keyInfo.ProjectID)

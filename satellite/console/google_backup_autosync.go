@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"go.uber.org/zap"
-	"golang.org/x/exp/slices"
 
 	"github.com/StorXNetwork/StorXMonitor/satellite/console/consoleweb/consoleapi/socialmedia"
 )
@@ -714,9 +713,9 @@ func (s *Service) emailOrgUnitsFromDirectory(ctx context.Context, tokenKey strin
 }
 
 func googleBackupGmailEmails(services, emails []string, credential *GoogleBackupCredential) ([]string, error) {
-	if !slices.Contains(services, "gmail") {
+	if len(services) == 0 {
 		if len(emails) > 0 {
-			return nil, ErrValidation.New("emails are only allowed when gmail is selected")
+			return nil, ErrValidation.New("emails require at least one selected service")
 		}
 		return nil, nil
 	}
@@ -741,7 +740,7 @@ func googleBackupGmailEmails(services, emails []string, credential *GoogleBackup
 
 	if isCorporateGoogleBackupAccount(credential.AccountType) {
 		if len(out) == 0 {
-			return nil, ErrValidation.New("at least one employee email is required for corporate gmail backup")
+			return nil, ErrValidation.New("at least one employee email is required for corporate google backup")
 		}
 		return out, nil
 	}

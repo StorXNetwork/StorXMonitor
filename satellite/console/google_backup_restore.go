@@ -449,7 +449,11 @@ type GoogleBackupManualRestoreRequest struct {
 	GoogleAuth string   `json:"google_auth"`
 	Keys       []string `json:"keys"`
 	// ProjectID is the shared project. An invited member restores from the inviting owner's backup.
-	ProjectID string `json:"project_id"`
+	ProjectID        string            `json:"project_id"`
+	VersionID        string            `json:"version_id,omitempty"`
+	Versions         map[string]string `json:"versions,omitempty"`
+	RestoreMode      string            `json:"restore_mode,omitempty"`
+	ConfirmOverwrite bool              `json:"confirm_overwrite,omitempty"`
 }
 
 func (r GoogleBackupManualRestoreRequest) Validate() error {
@@ -471,7 +475,24 @@ func (s *Service) GoogleBackupManualRestore(ctx context.Context, tokenKey, backu
 	if err := req.Validate(); err != nil {
 		return nil, 0, err
 	}
-	payload, err := json.Marshal(req.Keys)
+	var payload []byte
+	if strings.TrimSpace(req.VersionID) != "" || len(req.Versions) > 0 || strings.TrimSpace(req.RestoreMode) != "" {
+		payload, err = json.Marshal(struct {
+			Keys             []string          `json:"keys"`
+			VersionID        string            `json:"version_id,omitempty"`
+			Versions         map[string]string `json:"versions,omitempty"`
+			RestoreMode      string            `json:"restore_mode,omitempty"`
+			ConfirmOverwrite bool              `json:"confirm_overwrite,omitempty"`
+		}{
+			Keys:             req.Keys,
+			VersionID:        strings.TrimSpace(req.VersionID),
+			Versions:         req.Versions,
+			RestoreMode:      strings.TrimSpace(req.RestoreMode),
+			ConfirmOverwrite: req.ConfirmOverwrite,
+		})
+	} else {
+		payload, err = json.Marshal(req.Keys)
+	}
 	if err != nil {
 		return nil, 0, Error.Wrap(err)
 	}

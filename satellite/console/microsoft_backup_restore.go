@@ -23,11 +23,15 @@ import (
 // Same UX as Google manual restore: UI selects vault keys and posts them here.
 // MicrosoftAuth must be the Backup-Tools JWT from POST /microsoft-backup/microsoft-auth (not a raw Graph token).
 type MicrosoftBackupManualRestoreRequest struct {
-	Keys          []string `json:"keys"`
-	MicrosoftAuth string   `json:"microsoft_auth"` // Backup-Tools microsoft-auth JWT (required)
-	ProjectID     string   `json:"project_id,omitempty"`
-	TeamID        string   `json:"team_id,omitempty"`
-	ChannelID     string   `json:"channel_id,omitempty"`
+	Keys             []string          `json:"keys"`
+	MicrosoftAuth    string            `json:"microsoft_auth"` // Backup-Tools microsoft-auth JWT (required)
+	ProjectID        string            `json:"project_id,omitempty"`
+	TeamID           string            `json:"team_id,omitempty"`
+	ChannelID        string            `json:"channel_id,omitempty"`
+	VersionID        string            `json:"version_id,omitempty"`
+	Versions         map[string]string `json:"versions,omitempty"`
+	RestoreMode      string            `json:"restore_mode,omitempty"`
+	ConfirmOverwrite bool              `json:"confirm_overwrite,omitempty"`
 }
 
 // Validate checks keys and microsoft_auth.
@@ -116,7 +120,24 @@ func (s *Service) MicrosoftBackupManualRestore(ctx context.Context, tokenKey, ba
 		return nil, 0, Error.Wrap(err)
 	}
 
-	payload, err := json.Marshal(req.Keys)
+	var payload []byte
+	if strings.TrimSpace(req.VersionID) != "" || len(req.Versions) > 0 || strings.TrimSpace(req.RestoreMode) != "" {
+		payload, err = json.Marshal(struct {
+			Keys             []string          `json:"keys"`
+			VersionID        string            `json:"version_id,omitempty"`
+			Versions         map[string]string `json:"versions,omitempty"`
+			RestoreMode      string            `json:"restore_mode,omitempty"`
+			ConfirmOverwrite bool              `json:"confirm_overwrite,omitempty"`
+		}{
+			Keys:             req.Keys,
+			VersionID:        strings.TrimSpace(req.VersionID),
+			Versions:         req.Versions,
+			RestoreMode:      strings.TrimSpace(req.RestoreMode),
+			ConfirmOverwrite: req.ConfirmOverwrite,
+		})
+	} else {
+		payload, err = json.Marshal(req.Keys)
+	}
 	if err != nil {
 		return nil, 0, Error.Wrap(err)
 	}
