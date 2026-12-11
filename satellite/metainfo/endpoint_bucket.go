@@ -6,7 +6,6 @@ package metainfo
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"cloud.google.com/go/pubsub/v2"
@@ -319,6 +318,11 @@ func (endpoint *Endpoint) CreateBucket(ctx context.Context, req *pb.BucketCreate
 	if err != nil {
 		return nil, endpoint.ConvertKnownErrWithMessage(err, "unable to check if bucket exists")
 	} else if exists {
+		// Idempotently migrate existing unversioned reserved Google/MS vaults
+		// to VersioningEnabled on EnsureBucket without affecting normal buckets.
+		if _, vErr := buckets.EnsureReservedVaultVersioning(ctx, endpoint.buckets, keyInfo.ProjectID, req.GetName()); vErr != nil {
+			return nil, endpoint.ConvertKnownErrWithMessage(vErr, "unable to ensure reserved vault versioning")
+		}
 		// When the bucket exists, try to set the attribution.
 		if err := endpoint.ensureAttribution(ctx, req.Header, keyInfo, req.GetName(), nil, bucketReq.Placement, false, true); err != nil {
 			return nil, err
@@ -339,7 +343,7 @@ func (endpoint *Endpoint) CreateBucket(ctx context.Context, req *pb.BucketCreate
 		return nil, rpcstatus.Error(rpcstatus.ResourceExhausted, fmt.Sprintf("number of allocated buckets (%d) exceeded", endpoint.config.ProjectLimits.MaxBuckets))
 	}
 
-	if bucketReq.ObjectLock.Enabled {
+	if bucketReq.ObjectLock.Enabled || buckets.RequiresDefaultVersioning(bucketReq.Name) {
 		bucketReq.Versioning = buckets.VersioningEnabled
 	} else {
 		defaultVersioning, err := endpoint.projects.GetDefaultVersioning(ctx, keyInfo.ProjectID)
@@ -475,8 +479,8 @@ func (endpoint *Endpoint) DeleteBucket(ctx context.Context, req *pb.BucketDelete
 		}
 	}
 
-	// If bucket has immutability rules, allow delete only after retention period from latest object created_at.
-	if bucketData.ImmutabilityRules.Immutability && bucketData.ImmutabilityRules.RetentionPeriod > 0 {
+	// ImmutabilityRules: timed retention opens after period; permanent (period<=0) never opens.
+	if bucketData.ImmutabilityRules.Immutability {
 		latestCreatedAt, hasObjects, err := endpoint.metabase.GetBucketLatestObjectCreatedAt(ctx, metabase.BucketEmpty{
 			ProjectID:  keyInfo.ProjectID,
 			BucketName: metabase.BucketName(bucketData.Name),
@@ -484,11 +488,8 @@ func (endpoint *Endpoint) DeleteBucket(ctx context.Context, req *pb.BucketDelete
 		if err != nil {
 			return nil, err
 		}
-		if hasObjects {
-			expiry := latestCreatedAt.AddDate(0, 0, bucketData.ImmutabilityRules.RetentionPeriod)
-			if time.Now().Before(expiry) {
-				return nil, rpcstatus.Error(rpcstatus.PermissionDenied, fmt.Sprintf("bucket is immutable until %s", expiry.Format(time.RFC3339)))
-			}
+		if hasObjects && bucketData.ImmutabilityRules.BlocksDelete(latestCreatedAt, time.Now()) {
+			return nil, rpcstatus.Error(rpcstatus.PermissionDenied, bucketData.ImmutabilityRules.DeleteDeniedMessage("bucket", latestCreatedAt))
 		}
 	}
 
@@ -1044,19 +1045,10 @@ func convertProtoToBucket(req *pb.BucketCreateRequest, keyInfo *console.APIKeyIn
 		},
 	}
 
-	// Set default immutability rules for automated backup buckets
-	bucketName := strings.ToLower(bucket.Name)
-	if bucketName == "gmail" || bucketName == "google-drive" || bucketName == "google-photos" || bucketName == "outlook" {
-		bucket.ImmutabilityRules = buckets.ImmutabilityRules{
-			Immutability:    true,
-			RetentionPeriod: 90,
-		}
-	} else {
-		bucket.ImmutabilityRules = buckets.ImmutabilityRules{
-			Immutability:    false,
-			RetentionPeriod: 0,
-		}
-	}
+	// Google Backup / Microsoft Backup reserved vaults: apply existing
+	// ImmutabilityRules on create (same Satellite flow as storxweb). Apps do
+	// not expose lock UI — lock is backend-only for CyberLS network vaults.
+	bucket.ImmutabilityRules = buckets.DefaultImmutabilityRulesForBucket(bucket.Name)
 
 	return bucket, nil
 }

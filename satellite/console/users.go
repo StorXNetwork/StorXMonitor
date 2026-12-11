@@ -66,6 +66,8 @@ type Users interface {
 	GetByExternalID(ctx context.Context, externalID string) (user *User, err error)
 	// GetByStatus is a method for querying user by status from the database.
 	GetByStatus(ctx context.Context, status UserStatus, cursor UserCursor) (*UsersPage, error)
+	// GetPagedByTenantID returns a page of users belonging to the given tenant ID.
+	GetPagedByTenantID(ctx context.Context, tenantID string, cursor UserCursor) (*UsersPage, error)
 	// GetUserInfoByProjectID gets the user info of the project (id) owner.
 	GetUserInfoByProjectID(ctx context.Context, id uuid.UUID) (*UserInfo, error)
 	// GetByEmailAndTenant is a method for querying user by email and tenantID from the database.
@@ -306,8 +308,12 @@ type AccountDeleteRequest struct {
 	Password        string `json:"password,omitempty"` // ignored; kept for older clients
 	MFAPasscode     string `json:"mfaPasscode,omitempty"`
 	MFARecoveryCode string `json:"mfaRecoveryCode,omitempty"`
-	// Code is a fresh Google OAuth authorization code for Google re-auth.
+	// Code is a fresh OAuth authorization code. Provider selects the exchange.
 	Code string `json:"code,omitempty"`
+	// CodeVerifier is the PKCE verifier matching the code_challenge sent on the Microsoft authorize URL.
+	CodeVerifier string `json:"code_verifier,omitempty"`
+	// Provider is "microsoft" or "google" (default). Microsoft CyberLS sends "microsoft".
+	Provider string `json:"provider,omitempty"`
 	// GoogleReauthEmail is set by the API after exchanging Code; never accept from the client.
 	GoogleReauthEmail string `json:"-"`
 }
