@@ -310,6 +310,8 @@ type AccountDeleteRequest struct {
 	MFARecoveryCode string `json:"mfaRecoveryCode,omitempty"`
 	// Code is a fresh OAuth authorization code. Provider selects the exchange.
 	Code string `json:"code,omitempty"`
+	// CodeVerifier is the PKCE verifier matching the code_challenge sent on the Microsoft authorize URL.
+	CodeVerifier string `json:"code_verifier,omitempty"`
 	// Provider is "microsoft" or "google" (default). Microsoft CyberLS sends "microsoft".
 	Provider string `json:"provider,omitempty"`
 	// GoogleReauthEmail is set by the API after exchanging Code; never accept from the client.

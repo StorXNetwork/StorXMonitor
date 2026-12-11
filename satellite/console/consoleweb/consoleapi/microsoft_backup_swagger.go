@@ -29,6 +29,8 @@ type MicrosoftBackupAuthError struct {
 // MicrosoftBackupConnectSwaggerRequest is the body for POST /microsoft-backup/connect.
 type MicrosoftBackupConnectSwaggerRequest struct {
 	Code string `json:"code" example:"0.AXo..."`
+	// CodeVerifier is the PKCE verifier matching the code_challenge sent on the authorize URL.
+	CodeVerifier string `json:"code_verifier,omitempty" example:"dBjftJeZ4CVP..."`
 }
 
 // MicrosoftBackupConnectSwaggerResponse is returned after connecting Microsoft for backup.

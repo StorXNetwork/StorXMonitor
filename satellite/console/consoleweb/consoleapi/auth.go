@@ -3701,9 +3701,9 @@ func accountDeleteReauthKind(provider string) string {
 // Microsoft and Google both exchange with the same Host-derived redirect used for
 // login/connect. An empty Microsoft redirect falls back to config only and breaks
 // when the UI got the code with localhost (or another origin) as redirect_uri.
-func exchangeAccountDeleteReauth(r *http.Request, provider, code string) (string, error) {
+func exchangeAccountDeleteReauth(r *http.Request, provider, code, codeVerifier string) (string, error) {
 	if accountDeleteReauthKind(provider) == "microsoft" {
-		session, err := socialmedia.ResolveMicrosoftAuth(code, socialmedia.ResolveMicrosoftBackupOrigin(r))
+		session, err := socialmedia.ResolveMicrosoftAuth(code, socialmedia.ResolveMicrosoftBackupOrigin(r), codeVerifier)
 		if err != nil {
 			return "", err
 		}
@@ -3763,7 +3763,7 @@ func (a *Auth) DeleteAccountRequest(w http.ResponseWriter, r *http.Request) {
 		} else {
 			redirectHint = socialmedia.ResolveRequestOrigin(r)
 		}
-		email, exchangeErr := exchangeAccountDeleteReauth(r, req.Provider, code)
+		email, exchangeErr := exchangeAccountDeleteReauth(r, req.Provider, code, strings.TrimSpace(req.CodeVerifier))
 		if exchangeErr != nil {
 			a.log.Info("delete-request: oauth re-auth code exchange failed",
 				zap.String("provider", kind),

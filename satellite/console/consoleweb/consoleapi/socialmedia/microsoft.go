@@ -78,7 +78,9 @@ var (
 
 // ResolveMicrosoftAuth resolves the frontend `code` query value into a Microsoft session.
 // Supports Option B (MSAL idToken/accessToken passed as code) and Option A (raw auth code exchange).
-func ResolveMicrosoftAuth(code, redirectURI string) (*MicrosoftAuthSession, error) {
+// codeVerifier is the PKCE verifier matching the code_challenge sent on the authorize URL; it is
+// ignored for Option B since no code exchange happens there.
+func ResolveMicrosoftAuth(code, redirectURI, codeVerifier string) (*MicrosoftAuthSession, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
 		return nil, errors.New("authorization code not provided")
@@ -100,7 +102,7 @@ func ResolveMicrosoftAuth(code, redirectURI string) (*MicrosoftAuthSession, erro
 		}
 	}
 
-	tokenRes, err := GetMicrosoftOauthTokenWithRedirect(code, redirectURI)
+	tokenRes, err := GetMicrosoftOauthTokenWithRedirect(code, redirectURI, codeVerifier)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +181,9 @@ func unverifiedJWTClaim(token, key string) string {
 }
 
 // GetMicrosoftOauthTokenWithRedirect exchanges an OAuth authorization code for Microsoft tokens.
-func GetMicrosoftOauthTokenWithRedirect(code, redirectURI string) (*MicrosoftOauthToken, error) {
+// codeVerifier, when non-empty, is sent as PKCE's code_verifier — required by Microsoft whenever
+// the authorize request included a matching code_challenge, otherwise the exchange is rejected.
+func GetMicrosoftOauthTokenWithRedirect(code, redirectURI, codeVerifier string) (*MicrosoftOauthToken, error) {
 	if configVal.OutlookClientID == "" || configVal.OutlookClientSecret == "" {
 		return nil, errors.New("invalid outlook client id or secret")
 	}
@@ -199,6 +203,9 @@ func GetMicrosoftOauthTokenWithRedirect(code, redirectURI string) (*MicrosoftOau
 	values.Set("client_id", configVal.OutlookClientID)
 	values.Set("client_secret", configVal.OutlookClientSecret)
 	values.Set("redirect_uri", redirectURL)
+	if codeVerifier = strings.TrimSpace(codeVerifier); codeVerifier != "" {
+		values.Set("code_verifier", codeVerifier)
+	}
 	// Do NOT send scope on code exchange. Passing MicrosoftBackupScopes here strips any
 	// incremental restore write scopes (e.g. Mail.ReadWrite) the user just consented to,
 	// so prepare keeps returning missing_permissions after Grant Access / connect.

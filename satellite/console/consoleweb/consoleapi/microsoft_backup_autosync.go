@@ -81,7 +81,7 @@ func (m *MicrosoftBackup) ConnectMicrosoft(w http.ResponseWriter, r *http.Reques
 	}
 
 	redirectURI := socialmedia.ResolveMicrosoftBackupOrigin(r)
-	connectResult, err := m.service.ConnectMicrosoftBackupCredential(ctx, body.Code, redirectURI, tokenKey)
+	connectResult, err := m.service.ConnectMicrosoftBackupCredential(ctx, body.Code, body.CodeVerifier, redirectURI, tokenKey)
 	m.service.RecordUserAudit(ctx, "MB_CONNECT", "Microsoft account", "Microsoft account connected", err)
 	if err != nil {
 		m.serveJSONError(ctx, w, err)

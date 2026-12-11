@@ -28,7 +28,7 @@ type ConnectMicrosoftBackupResult struct {
 // and stores tokens in shared backup_credentials (provider=microsoft).
 // Same role as ConnectGoogleBackupCredential (POST /google-backup/connect).
 // Also pushes the new refresh_token to Backup-Tools so restore/prepare sees updated scopes.
-func (s *Service) ConnectMicrosoftBackupCredential(ctx context.Context, code, redirectURI, tokenKey string) (result ConnectMicrosoftBackupResult, err error) {
+func (s *Service) ConnectMicrosoftBackupCredential(ctx context.Context, code, codeVerifier, redirectURI, tokenKey string) (result ConnectMicrosoftBackupResult, err error) {
 	defer mon.Task()(&ctx)(&err)
 
 	code = strings.TrimSpace(code)
@@ -44,7 +44,7 @@ func (s *Service) ConnectMicrosoftBackupCredential(ctx context.Context, code, re
 		return result, Error.Wrap(err)
 	}
 
-	session, err := socialmedia.ResolveMicrosoftAuth(code, redirectURI)
+	session, err := socialmedia.ResolveMicrosoftAuth(code, redirectURI, codeVerifier)
 	if err != nil {
 		return result, ErrValidation.New("failed to exchange microsoft oauth code: %v", err)
 	}

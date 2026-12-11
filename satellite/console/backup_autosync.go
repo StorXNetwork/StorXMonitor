@@ -230,7 +230,7 @@ func (s *Service) applyBackupAutoSyncProjectUpdateTokens(ctx context.Context, re
 			if looksLikeOAuthJWT(code) {
 				return ErrValidation.New("code must be a Microsoft OAuth authorization code, not an access/id token JWT")
 			}
-			tokenRes, err := socialmedia.GetMicrosoftOauthTokenWithRedirect(code, redirectURI)
+			tokenRes, err := socialmedia.GetMicrosoftOauthTokenWithRedirect(code, redirectURI, "")
 			if err != nil {
 				return ErrValidation.New("failed to exchange microsoft oauth code: %v", err)
 			}

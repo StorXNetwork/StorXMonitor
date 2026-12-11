@@ -24,8 +24,9 @@ import (
 // @Description  **Route:** `GET /api/v0/auth/microsoft-backup`. Same pattern as `GET /auth/google-backup`: UI builds the Microsoft authorize URL client-side (`OUTLOOK_CLIENT_ID`, frontend origin as `redirect_uri`, `MicrosoftBackupScopes`, `prompt=consent`, `offline_access`), then redirects here with OAuth `code`. `redirect_uri` on token exchange is derived server-side from request Host (or `OUTLOOK_OAUTH_REDIRECT_URL_MICROSOFT_BACKUP`). MSAL JWT-as-code still works for login but will not yield refresh_token. Personal vs work/school, tenant, and admin roles come from Backup-Tools account detection (`GET /microsoft/account/detect`); Satellite does not classify accounts locally. Returns `action`, `token`, `onboarding`, and `microsoft_backup` (Backup-Tools contract: `account_type`, `workspace_kind`, `tenant_id`, `tenant_name`, `is_admin`, `admin_roles`, plus `email` and `has_refresh_token`). `account_type` is `work_account` for every work/school account (admins included, see `is_admin`) until admin consent grants app-only access. Pending-deletion accounts get `account_pending_deletion`. Sets session cookie.
 // @Tags         microsoft-backup-onboarding
 // @Produce      json
-// @Param        code         query  string  true   "Microsoft OAuth authorization code (preferred) or MSAL idToken/accessToken"
-// @Param        state        query  string  false  "OAuth state (UTM / verifier payload)"
+// @Param        code          query  string  true   "Microsoft OAuth authorization code (preferred) or MSAL idToken/accessToken"
+// @Param        code_verifier query  string  false  "PKCE code_verifier matching the code_challenge sent on the authorize URL"
+// @Param        state         query  string  false  "OAuth state (UTM / verifier payload)"
 // @Param        zoho-insert  query  bool    false  "When true, inserts CRM lead in Zoho"
 // @Success      200          {object}  MicrosoftBackupAuthSuccess  "Set-Cookie: _tokenKey"
 // @Failure      500          {object}  MicrosoftBackupAuthError
@@ -41,8 +42,10 @@ func (a *Auth) MicrosoftBackupAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	codeVerifier := r.URL.Query().Get("code_verifier")
+
 	redirectURI := socialmedia.ResolveMicrosoftBackupOrigin(r)
-	session, err := socialmedia.ResolveMicrosoftAuth(code, redirectURI)
+	session, err := socialmedia.ResolveMicrosoftAuth(code, redirectURI, codeVerifier)
 	if err != nil {
 		a.log.Error("microsoft-backup: microsoft token resolve failed",
 			zap.Bool("zoho_insert", r.URL.Query().Has("zoho-insert")),
