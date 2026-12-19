@@ -120,6 +120,9 @@ func NewServer(
 		Name: "_seller_tokenKey",
 		Path: "/",
 	}, consolewebauth.CookieSettings{
+		Name: "_seller_hasSession",
+		Path: "/",
+	}, consolewebauth.CookieSettings{
 		Name: "seller_sso_state",
 		Path: "/",
 	}, consolewebauth.CookieSettings{

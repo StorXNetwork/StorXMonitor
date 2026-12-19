@@ -119,6 +119,9 @@ func NewServer(
 		Name: "_developer_tokenKey",
 		Path: "/",
 	}, consolewebauth.CookieSettings{
+		Name: "_developer_hasSession",
+		Path: "/",
+	}, consolewebauth.CookieSettings{
 		Name: "developer_sso_state",
 		Path: "/",
 	}, consolewebauth.CookieSettings{

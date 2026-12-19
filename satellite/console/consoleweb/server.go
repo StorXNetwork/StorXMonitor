@@ -348,6 +348,9 @@ func NewServer(logger *zap.Logger, config Config, service *console.Service, cons
 		Name: "_tokenKey",
 		Path: "/",
 	}, consolewebauth.CookieSettings{
+		Name: "_hasSession",
+		Path: "/",
+	}, consolewebauth.CookieSettings{
 		Name: "sso_state",
 		Path: "/",
 	}, consolewebauth.CookieSettings{
@@ -357,6 +360,9 @@ func NewServer(logger *zap.Logger, config Config, service *console.Service, cons
 
 	server.developerCookieAuth = consolewebauth.NewCookieAuth(consolewebauth.CookieSettings{
 		Name: "_developer_tokenKey",
+		Path: "/",
+	}, consolewebauth.CookieSettings{
+		Name: "_developer_hasSession",
 		Path: "/",
 	}, consolewebauth.CookieSettings{
 		Name: "developer_sso_state",
@@ -418,7 +424,6 @@ func NewServer(logger *zap.Logger, config Config, service *console.Service, cons
 	router.Handle("/api/v0/{kind}-config/{partner}", server.withCORS(http.HandlerFunc(server.partnerUIConfigHandler)))
 	router.HandleFunc("/registrationToken/", server.createRegistrationTokenHandler)
 	router.HandleFunc("/robots.txt", server.seoHandler)
-	router.HandleFunc("/.well-known/microsoft-identity-association.json", server.microsoftIdentityAssociationHandler)
 
 	projectsController := consoleapi.NewProjects(logger, service)
 
@@ -545,7 +550,7 @@ func NewServer(logger *zap.Logger, config Config, service *console.Service, cons
 	authRouter.Handle("/linkedin_register/mobile", server.ipRateLimiter.Limit(http.HandlerFunc(authController.HandleLinkedInRegisterWithAuthToken))).Methods(http.MethodPost, http.MethodOptions)
 
 	authRouter.Handle("/google-backup", server.ipRateLimiter.Limit(http.HandlerFunc(authController.GoogleBackupAuth))).Methods(http.MethodGet, http.MethodOptions)
-	authRouter.Handle("/microsoft-backup", server.ipRateLimiter.Limit(http.HandlerFunc(authController.MicrosoftBackupAuth))).Methods(http.MethodGet, http.MethodOptions)
+	authRouter.Handle("/microsoft-backup", server.ipRateLimiter.Limit(http.HandlerFunc(authController.MicrosoftBackupAuth))).Methods(http.MethodGet, http.MethodPost, http.MethodOptions)
 	authRouter.Handle("/register-google", server.ipRateLimiter.Limit(http.HandlerFunc(authController.RegisterGoogle))).Methods(http.MethodGet, http.MethodOptions)
 	authRouter.Handle("/login-google", server.ipRateLimiter.Limit(http.HandlerFunc(authController.LoginUserConfirm))).Methods(http.MethodGet, http.MethodOptions)
 	authRouter.Handle("/register-google-app", server.ipRateLimiter.Limit(http.HandlerFunc(authController.RegisterGoogleForApp))).Methods(http.MethodPost, http.MethodOptions)
@@ -1135,15 +1140,11 @@ func NewFrontendServer(logger *zap.Logger, config Config, listener net.Listener,
 		router.HandleFunc("/robots.txt", func(w http.ResponseWriter, r *http.Request) {
 			proxy.ServeHTTP(w, r)
 		})
-		router.HandleFunc("/.well-known/microsoft-identity-association.json", func(w http.ResponseWriter, r *http.Request) {
-			proxy.ServeHTTP(w, r)
-		})
 	}
 
 	fs := http.FileServer(http.Dir(server.config.StaticDir))
 
 	router.HandleFunc("/robots.txt", server.seoHandler)
-	router.HandleFunc("/.well-known/microsoft-identity-association.json", server.microsoftIdentityAssociationHandler)
 	router.HandleFunc("/google665de0676f5e8d68.html", server.googleVerificationHandler("google665de0676f5e8d68.html"))
 	router.HandleFunc("/googled09d42a140c27991.html", server.googleVerificationHandler("googled09d42a140c27991.html"))
 	router.HandleFunc("/trust-source", server.trustSourceHandler)
@@ -1303,39 +1304,6 @@ func (server *Server) googleVerificationHandler(googleHTML string) http.HandlerF
 		w.Header().Set("Content-Type", "text/plain")
 		w.Write([]byte(`google-site-verification: ` + googleHTML))
 	})
-}
-
-// microsoftIdentityAssociationHandler serves the Microsoft Entra publisher-domain
-// verification document. Content-Type must be application/json.
-func (server *Server) microsoftIdentityAssociationHandler(w http.ResponseWriter, r *http.Request) {
-	type associatedApplication struct {
-		ApplicationID string `json:"applicationId"`
-	}
-	payload := struct {
-		AssociatedApplications []associatedApplication `json:"associatedApplications"`
-	}{}
-
-	seen := map[string]struct{}{}
-	add := func(id string) {
-		id = strings.TrimSpace(id)
-		if id == "" {
-			return
-		}
-		if _, ok := seen[id]; ok {
-			return
-		}
-		seen[id] = struct{}{}
-		payload.AssociatedApplications = append(payload.AssociatedApplications, associatedApplication{ApplicationID: id})
-	}
-
-	add(server.config.OutlookClientID)
-	// CyberLS Entra app currently used for publisher-domain verification.
-	add("ac056a8e-dde4-4b69-be0e-35ef3adb5a4f")
-
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	if err := json.NewEncoder(w).Encode(payload); err != nil {
-		server.log.Error("failed to write microsoft identity association", zap.Error(err))
-	}
 }
 
 // defaultTrustSource is used when the satellite has no public contact address.

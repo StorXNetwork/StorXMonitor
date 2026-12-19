@@ -20,15 +20,20 @@ type CookieSettings struct {
 // CookieAuth handles cookie authorization.
 type CookieAuth struct {
 	settings              CookieSettings
+	presenceSettings      CookieSettings
 	ssoStateSettings      CookieSettings
 	ssoEmailTokenSettings CookieSettings
 	domain                string
 }
 
 // NewCookieAuth create new cookie authorization with provided settings.
-func NewCookieAuth(settings, ssoStateSettings, ssoEmailTokenSettings CookieSettings, domain string) *CookieAuth {
+// presenceSettings names a second, non-HttpOnly cookie carrying no session
+// value — it lets the frontend check "is a session active" via document.cookie
+// without the real token ever being readable from JS.
+func NewCookieAuth(settings, presenceSettings, ssoStateSettings, ssoEmailTokenSettings CookieSettings, domain string) *CookieAuth {
 	return &CookieAuth{
 		settings:              settings,
+		presenceSettings:      presenceSettings,
 		ssoStateSettings:      ssoStateSettings,
 		ssoEmailTokenSettings: ssoEmailTokenSettings,
 		domain:                domain,
@@ -62,7 +67,10 @@ func (auth *CookieAuth) GetToken(r *http.Request) (console.TokenInfo, error) {
 	}, nil
 }
 
-// SetTokenCookie sets parametrized token cookie that is not accessible from js.
+// SetTokenCookie sets the session token cookie — HttpOnly and Secure, so it is
+// never readable from JS and never sent over plain HTTP — plus a companion
+// presence cookie carrying no session value, which the frontend reads instead
+// to check "is a session active".
 func (auth *CookieAuth) SetTokenCookie(w http.ResponseWriter, tokenInfo console.TokenInfo) {
 	http.SetCookie(w, &http.Cookie{
 		Domain:   auth.domain,
@@ -70,12 +78,23 @@ func (auth *CookieAuth) SetTokenCookie(w http.ResponseWriter, tokenInfo console.
 		Value:    tokenInfo.Token.String(),
 		Path:     auth.settings.Path,
 		Expires:  tokenInfo.ExpiresAt,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	http.SetCookie(w, &http.Cookie{
+		Domain:   auth.domain,
+		Name:     auth.presenceSettings.Name,
+		Value:    "1",
+		Path:     auth.presenceSettings.Path,
+		Expires:  tokenInfo.ExpiresAt,
 		HttpOnly: false,
+		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
 	})
 }
 
-// RemoveTokenCookie removes auth cookie that is not accessible from js.
+// RemoveTokenCookie removes the session token cookie and its presence cookie.
 func (auth *CookieAuth) RemoveTokenCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
 		Domain:   auth.domain,
@@ -83,7 +102,18 @@ func (auth *CookieAuth) RemoveTokenCookie(w http.ResponseWriter) {
 		Value:    "",
 		Path:     auth.settings.Path,
 		Expires:  time.Unix(0, 0),
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+	})
+	http.SetCookie(w, &http.Cookie{
+		Domain:   auth.domain,
+		Name:     auth.presenceSettings.Name,
+		Value:    "",
+		Path:     auth.presenceSettings.Path,
+		Expires:  time.Unix(0, 0),
 		HttpOnly: false,
+		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
 	})
 }

@@ -35,6 +35,7 @@ var microsoftManualRestorePaths = []string{
 func newMicrosoftManualRestoreRouter(t *testing.T) (*mux.Router, *int) {
 	cookieAuth := consolewebauth.NewCookieAuth(
 		consolewebauth.CookieSettings{Name: testSessionCookie, Path: "/"},
+		consolewebauth.CookieSettings{Name: "test_has_session", Path: "/"},
 		consolewebauth.CookieSettings{Name: "sso_state", Path: "/"},
 		consolewebauth.CookieSettings{Name: "sso_email_token", Path: "/"},
 		"",

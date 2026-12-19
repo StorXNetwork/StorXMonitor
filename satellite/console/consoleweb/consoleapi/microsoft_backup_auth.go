@@ -21,20 +21,28 @@ import (
 // MicrosoftBackupAuth handles combined Microsoft OAuth register-or-login for Microsoft Backup.
 //
 // @Summary      Microsoft Backup auth (register or login)
-// @Description  **Route:** `GET /api/v0/auth/microsoft-backup`. Same pattern as `GET /auth/google-backup`: UI builds the Microsoft authorize URL client-side (`OUTLOOK_CLIENT_ID`, frontend origin as `redirect_uri`, `MicrosoftBackupScopes`, `prompt=consent`, `offline_access`), then redirects here with OAuth `code`. `redirect_uri` on token exchange is derived server-side from request Host (or `OUTLOOK_OAUTH_REDIRECT_URL_MICROSOFT_BACKUP`). MSAL JWT-as-code still works for login but will not yield refresh_token. Personal vs work/school, tenant, and admin roles come from Backup-Tools account detection (`GET /microsoft/account/detect`); Satellite does not classify accounts locally. Returns `action`, `token`, `onboarding`, and `microsoft_backup` (Backup-Tools contract: `account_type`, `workspace_kind`, `tenant_id`, `tenant_name`, `is_admin`, `admin_roles`, plus `email` and `has_refresh_token`). `account_type` is `work_account` for every work/school account (admins included, see `is_admin`) until admin consent grants app-only access. Pending-deletion accounts get `account_pending_deletion`. Sets session cookie.
+// @Description  **Route:** `POST /api/v0/auth/microsoft-backup` (preferred — `code`/`code_verifier`/`state` in a JSON body, so the PKCE verifier and auth code never appear in a URL, server access log, or Referer header) or `GET` (legacy — same fields as query params, kept for compatibility). Same pattern as `GET /auth/google-backup`: UI builds the Microsoft authorize URL client-side (`OUTLOOK_CLIENT_ID`, frontend origin as `redirect_uri`, `MicrosoftBackupScopes`, `prompt=consent`, `offline_access`), then calls back here with OAuth `code`. `redirect_uri` on token exchange is derived server-side from request Host (or `OUTLOOK_OAUTH_REDIRECT_URL_MICROSOFT_BACKUP`). MSAL JWT-as-code still works for login but will not yield refresh_token. Personal vs work/school, tenant, and admin roles come from Backup-Tools account detection (`GET /microsoft/account/detect`); Satellite does not classify accounts locally. Returns `action`, `token`, `onboarding`, and `microsoft_backup` (Backup-Tools contract: `account_type`, `workspace_kind`, `tenant_id`, `tenant_name`, `is_admin`, `admin_roles`, plus `email` and `has_refresh_token`). `account_type` is `work_account` for every work/school account (admins included, see `is_admin`) until admin consent grants app-only access. Pending-deletion accounts get `account_pending_deletion`. Sets session cookie.
 // @Tags         microsoft-backup-onboarding
 // @Produce      json
-// @Param        code          query  string  true   "Microsoft OAuth authorization code (preferred) or MSAL idToken/accessToken"
-// @Param        code_verifier query  string  false  "PKCE code_verifier matching the code_challenge sent on the authorize URL"
-// @Param        state         query  string  false  "OAuth state (UTM / verifier payload)"
+// @Param        code          query  string  false  "(GET only) Microsoft OAuth authorization code (preferred) or MSAL idToken/accessToken"
+// @Param        code_verifier query  string  false  "(GET only) PKCE code_verifier matching the code_challenge sent on the authorize URL"
+// @Param        state         query  string  false  "(GET only) OAuth state (UTM / verifier payload)"
 // @Param        zoho-insert  query  bool    false  "When true, inserts CRM lead in Zoho"
+// @Param        body         body   MicrosoftBackupAuthRequest  false  "(POST only) code / code_verifier / state"
 // @Success      200          {object}  MicrosoftBackupAuthSuccess  "Set-Cookie: _tokenKey"
 // @Failure      500          {object}  MicrosoftBackupAuthError
-// @Router       /auth/microsoft-backup [get]
+// @Router       /auth/microsoft-backup [post]
 func (a *Auth) MicrosoftBackupAuth(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var err error
 	defer mon.Task()(&ctx)(&err)
+
+	if r.Method == http.MethodPost {
+		if err := mergeMicrosoftBackupAuthBodyIntoQuery(r); err != nil {
+			a.writeMicrosoftBackupAuthError(w, "Invalid request body!")
+			return
+		}
+	}
 
 	code := r.URL.Query().Get("code")
 	if code == "" {
@@ -57,6 +65,35 @@ func (a *Auth) MicrosoftBackupAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	a.microsoftBackupAuthFromMicrosoft(w, r, session)
+}
+
+// MicrosoftBackupAuthRequest is the POST body for MicrosoftBackupAuth.
+type MicrosoftBackupAuthRequest struct {
+	Code         string `json:"code"`
+	CodeVerifier string `json:"code_verifier"`
+	State        string `json:"state"`
+}
+
+// mergeMicrosoftBackupAuthBodyIntoQuery reads code/code_verifier/state from a JSON POST
+// body and folds them into r.URL's query values, so the rest of the handler (and the
+// query-param reads in completeMicrosoftBackupRegister) work unchanged for both methods.
+func mergeMicrosoftBackupAuthBodyIntoQuery(r *http.Request) error {
+	var body MicrosoftBackupAuthRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		return err
+	}
+	q := r.URL.Query()
+	if body.Code != "" {
+		q.Set("code", body.Code)
+	}
+	if body.CodeVerifier != "" {
+		q.Set("code_verifier", body.CodeVerifier)
+	}
+	if body.State != "" {
+		q.Set("state", body.State)
+	}
+	r.URL.RawQuery = q.Encode()
+	return nil
 }
 
 func (a *Auth) microsoftBackupAuthFromMicrosoft(w http.ResponseWriter, r *http.Request, session *socialmedia.MicrosoftAuthSession) {
