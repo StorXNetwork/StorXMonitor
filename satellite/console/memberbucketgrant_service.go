@@ -195,6 +195,55 @@ func (s *Service) InvalidateMemberProjectCredentials(ctx context.Context, projec
 	return Error.Wrap(s.store.APIKeys().DeleteAllByProjectIDAndOwnerID(ctx, projectID, memberID))
 }
 
+// errMemberShareExpired is returned when a Member's vault grants have all expired.
+const errMemberShareExpiredMsg = "share expired"
+
+// enforceActiveMemberSharedVaultAccess denies Members with no active (non-expired) ACL
+// grants from minting or listing vault credentials. Owner/Admin and feature-off paths
+// are unrestricted. Expired grants also revoke any API keys the member already created.
+func (s *Service) enforceActiveMemberSharedVaultAccess(ctx context.Context, projectID, userID uuid.UUID) error {
+	if !s.config.MemberBucketGrantsEnabled {
+		return nil
+	}
+
+	member, err := s.isProjectMember(ctx, userID, projectID)
+	if err != nil {
+		if ErrNoMembership.Has(err) {
+			isOwner, _, ownerErr := s.isProjectOwner(ctx, userID, projectID)
+			if ownerErr == nil && isOwner {
+				return nil
+			}
+			return ErrUnauthorized.Wrap(err)
+		}
+		return Error.Wrap(err)
+	}
+	if member.isOwnerOrAdmin(userID) {
+		return nil
+	}
+
+	acl, err := s.store.MemberBucketGrants().GetByMember(ctx, member.project.ID, userID)
+	if err != nil {
+		return Error.Wrap(err)
+	}
+	active := FilterActiveMemberGrants(acl, s.nowFn())
+	if len(active) > 0 {
+		return nil
+	}
+
+	if invErr := s.InvalidateMemberProjectCredentials(ctx, member.project.ID, userID); invErr != nil {
+		s.log.Error("failed to invalidate credentials for expired member share",
+			zap.String("project_id", member.project.ID.String()),
+			zap.String("member_id", userID.String()),
+			zap.Error(invErr),
+		)
+	}
+
+	if len(acl) > 0 {
+		return ErrForbidden.New(errMemberShareExpiredMsg)
+	}
+	return ErrForbidden.New("member has no bucket grants")
+}
+
 func (s *Service) registeredBucketSet(ctx context.Context, projectID uuid.UUID) (map[string]struct{}, error) {
 	return registeredBucketSet(ctx, s.store, projectID)
 }
@@ -309,7 +358,8 @@ func (s *Service) applyMemberACLToAccessRequest(ctx context.Context, projectID, 
 	if err != nil {
 		return nil, nil, Error.Wrap(err)
 	}
-	acl = FilterActiveMemberGrants(acl, time.Now())
+	hadGrants := len(acl) > 0
+	acl = FilterActiveMemberGrants(acl, s.nowFn())
 
 	// Unrestricted mint (no prefix/permission) is not allowed for Members.
 	if len(prefixes) == 0 && permission == nil {
@@ -317,6 +367,16 @@ func (s *Service) applyMemberACLToAccessRequest(ctx context.Context, projectID, 
 	}
 
 	if len(acl) == 0 {
+		if invErr := s.InvalidateMemberProjectCredentials(ctx, member.project.ID, userID); invErr != nil {
+			s.log.Error("failed to invalidate credentials after ACL deny",
+				zap.String("project_id", member.project.ID.String()),
+				zap.String("member_id", userID.String()),
+				zap.Error(invErr),
+			)
+		}
+		if hadGrants {
+			return nil, nil, ErrForbidden.New(errMemberShareExpiredMsg)
+		}
 		return nil, nil, ErrForbidden.New("member has no bucket grants")
 	}
 

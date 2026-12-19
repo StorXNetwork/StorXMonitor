@@ -263,6 +263,33 @@ func TestCollectGoogleBackupServices(t *testing.T) {
 	require.ElementsMatch(t, []string{"gmail", "drive", "calendar"}, got)
 }
 
+func TestGoogleBackupGmailEmails_AllowsNonGmailServices(t *testing.T) {
+	personal := &GoogleBackupCredential{Email: "user@gmail.com", AccountType: "personal"}
+	corp := &GoogleBackupCredential{Email: "admin@acme.com", AccountType: "admin_workspace"}
+
+	// Drive-only personal account with explicit email is allowed (no longer blocked for lacking gmail).
+	got, err := googleBackupGmailEmails([]string{"drive"}, []string{"user@gmail.com"}, personal)
+	require.NoError(t, err)
+	require.Equal(t, []string{"user@gmail.com"}, got)
+
+	// Drive-only personal account with omitted email falls back to credential email.
+	got, err = googleBackupGmailEmails([]string{"drive"}, nil, personal)
+	require.NoError(t, err)
+	require.Equal(t, []string{"user@gmail.com"}, got)
+
+	// Corporate calendar-only requires at least one employee email.
+	_, err = googleBackupGmailEmails([]string{"calendar"}, nil, corp)
+	require.Error(t, err)
+
+	got, err = googleBackupGmailEmails([]string{"calendar"}, []string{"emp@acme.com"}, corp)
+	require.NoError(t, err)
+	require.Equal(t, []string{"emp@acme.com"}, got)
+
+	// No services selected rejects non-empty emails.
+	_, err = googleBackupGmailEmails(nil, []string{"emp@acme.com"}, corp)
+	require.Error(t, err)
+}
+
 func intPtr(v int) *int { return &v }
 
 func boolPtr(v bool) *bool { return &v }

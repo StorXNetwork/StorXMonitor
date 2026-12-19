@@ -225,7 +225,25 @@ func (db *bucketsDB) EnableBucketVersioning(ctx context.Context, bucketName []by
 		return buckets.ErrBucket.Wrap(err)
 	}
 	if dbxBucket.Versioning == int(buckets.VersioningUnsupported) {
-		return buckets.ErrConflict.New("versioning is unsupported for this bucket")
+		if !buckets.IsGoogleOrMicrosoftReservedVault(string(bucketName)) {
+			return buckets.ErrConflict.New("versioning is unsupported for this bucket")
+		}
+		// Migrate legacy reserved Google/MS vaults that were created with
+		// VersioningUnsupported so object versions are preserved on updates.
+		_, err = db.db.Update_BucketMetainfo_By_ProjectId_And_Name(ctx,
+			dbx.BucketMetainfo_ProjectId(projectID[:]),
+			dbx.BucketMetainfo_Name(bucketName),
+			dbx.BucketMetainfo_Update_Fields{
+				Versioning: dbx.BucketMetainfo_Versioning(int(buckets.VersioningEnabled)),
+			},
+		)
+		if err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return buckets.ErrBucketNotFound.New("%s", bucketName)
+			}
+			return buckets.ErrBucket.Wrap(err)
+		}
+		return nil
 	}
 
 	_, err = db.db.Update_BucketMetainfo_By_ProjectId_And_Name_And_Versioning_GreaterOrEqual(ctx,

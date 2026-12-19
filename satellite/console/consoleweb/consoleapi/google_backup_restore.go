@@ -69,6 +69,7 @@ func (g *GoogleBackupRestore) parseManualRestoreRequest(r *http.Request) (consol
 		return console.GoogleBackupManualRestoreRequest{
 			GoogleAuth: googleAuth,
 			Keys:       keys,
+			ProjectID:  strings.TrimSpace(r.FormValue("project_id")),
 		}, nil
 	}
 
@@ -81,8 +82,13 @@ func (g *GoogleBackupRestore) parseManualRestoreRequest(r *http.Request) (consol
 		keys = body.IDs
 	}
 	return console.GoogleBackupManualRestoreRequest{
-		GoogleAuth: googleAuth,
-		Keys:       keys,
+		GoogleAuth:       googleAuth,
+		Keys:             keys,
+		ProjectID:        strings.TrimSpace(body.ProjectID),
+		VersionID:        strings.TrimSpace(body.VersionID),
+		Versions:         body.Versions,
+		RestoreMode:      strings.TrimSpace(body.RestoreMode),
+		ConfirmOverwrite: body.ConfirmOverwrite,
 	}, nil
 }
 
@@ -136,7 +142,9 @@ func (g *GoogleBackupRestore) manualRestoreBatch(w http.ResponseWriter, r *http.
 		return
 	}
 	respBody, status, err := g.service.GoogleBackupManualRestore(ctx, tokenKey, backupToolsPath, req)
-	g.service.RecordUserAuditHTTP(ctx, "GB_MANUAL_RESTORE", "Manual restore", "Manual restore completed", status, respBody, err)
+	service := googleRestoreServiceLabel(backupToolsPath)
+	g.service.RecordUserAuditHTTP(ctx, "GB_MANUAL_RESTORE", service, service+" restore completed", status, respBody, err)
+	g.service.RecordInviteeAuditForOwner(ctx, "", "GB_MANUAL_RESTORE", service, service+" restore completed", status, respBody, err)
 	if err != nil {
 		g.serveJSONError(ctx, w, err)
 		return
@@ -257,8 +265,19 @@ func (g *GoogleBackupRestore) RestoreAll(w http.ResponseWriter, r *http.Request)
 		ProjectID:   body.ProjectID,
 		LoginID:     body.LoginID,
 		TargetEmail: body.TargetEmail,
-	})
-	g.service.RecordUserAuditHTTP(ctx, "GB_RESTORE_INITIATED", "Restore", "Restore initiated", status, respBody, err)
+		Keys:        body.Keys,
+	}, strings.TrimSpace(r.Header.Get("Authorization")))
+	service := console.AuditServiceLabel(body.Service)
+	if service == "" {
+		service = "Google"
+	}
+	name := strings.TrimSpace(body.LoginID)
+	if name == "" {
+		name = service
+	}
+	message := service + " restore initiated"
+	g.service.RecordUserAuditHTTP(ctx, "GB_RESTORE_INITIATED", name, message, status, respBody, err)
+	g.service.RecordInviteeAuditForOwner(ctx, body.ProjectID, "GB_RESTORE_INITIATED", name, message, status, respBody, err)
 	if err != nil {
 		g.serveJSONError(ctx, w, err)
 		return
@@ -329,7 +348,7 @@ func (g *GoogleBackupRestore) RestoreWorkspaces(w http.ResponseWriter, r *http.R
 // @Router       /google-backup/restore/live [get]
 func (g *GoogleBackupRestore) RestoreLive(w http.ResponseWriter, r *http.Request) {
 	g.restoreCron(w, r, func(ctx context.Context, tokenKey string) ([]byte, int, error) {
-		return g.service.ProxyGoogleBackupRestoreCron(ctx, http.MethodGet, "/restore/live", tokenKey, nil)
+		return g.service.ProxyRestoreListIncludingShared(ctx, tokenKey, "/restore/live")
 	})
 }
 
@@ -341,11 +360,11 @@ func (g *GoogleBackupRestore) RestoreLive(w http.ResponseWriter, r *http.Request
 // Proxies Backup-Tools `GET /restore/jobs` with `token_key` only. Response envelope: `{ message, success, failed }`. List items are metadata only (no progress counters — use `/restore/live` or `/restore/job/{job_id}`). Use top-level `login_id` (not `input_data.email`). DB field is `method` (not `service`).
 // @Tags         google-backup-restore-cron
 // @Produce      json
-// @Param        service    query  string  false  "UI service filter: gmail, drive, photos, calendar, contacts"
-// @Param        method     query  string  false  "Internal method alias (google_drive, etc.)"
+// @Param        service    query  string  false  "UI service filter: gmail, drive, photos, calendar, contacts (Microsoft: outlook, outlook_onedrive, …)"
+// @Param        method     query  string  false  "Internal method alias (google_drive, outlook, …)"
 // @Param        status     query  string  false  "queued, running, completed, partial_completed, failed, cancelled"
-// @Param        search     query  string  false  "Partial match on login_id"
-// @Param        email      query  string  false  "Alias for search (partial login_id)"
+// @Param        search     query  string  false  "Job id (28 / RST-28), login_id, or target_email"
+// @Param        email      query  string  false  "Alias for search"
 // @Param        from_time  query  string  false  "Created-at range start (YYYY-MM-DD or RFC3339)"
 // @Param        to_time    query  string  false  "Created-at range end (YYYY-MM-DD end-of-day or RFC3339)"
 // @Param        limit      query  string  false  "Max jobs (default 20, max 100)"
@@ -361,7 +380,7 @@ func (g *GoogleBackupRestore) RestoreJobs(w http.ResponseWriter, r *http.Request
 		if r.URL.RawQuery != "" {
 			path += "?" + r.URL.RawQuery
 		}
-		return g.service.ProxyGoogleBackupRestoreCron(ctx, http.MethodGet, path, tokenKey, nil)
+		return g.service.ProxyRestoreListIncludingShared(ctx, tokenKey, path)
 	})
 }
 
@@ -413,6 +432,7 @@ func (g *GoogleBackupRestore) CancelRestoreJob(w http.ResponseWriter, r *http.Re
 
 	respBody, status, err := g.service.CancelGoogleBackupRestoreJob(ctx, tokenKey, jobID)
 	g.service.RecordUserAuditHTTP(ctx, "GB_RESTORE_CANCEL", "Restore job", "Restore job cancelled", status, respBody, err)
+	g.service.RecordInviteeAuditForOwner(ctx, "", "GB_RESTORE_CANCEL", "Restore job", "Restore job cancelled", status, respBody, err)
 	if err != nil {
 		g.serveJSONError(ctx, w, err)
 		return
@@ -533,4 +553,21 @@ func (g *GoogleBackupRestore) ManualRestoreCalendar(w http.ResponseWriter, r *ht
 // @Router       /google-backup/google/satellite-to-contacts [post]
 func (g *GoogleBackupRestore) ManualRestoreContacts(w http.ResponseWriter, r *http.Request) {
 	g.manualRestoreBatch(w, r, "/google/satellite-to-contacts")
+}
+
+func googleRestoreServiceLabel(path string) string {
+	switch {
+	case strings.Contains(path, "gmail"):
+		return "Gmail"
+	case strings.Contains(path, "drive"):
+		return "Drive"
+	case strings.Contains(path, "photos"):
+		return "Photos"
+	case strings.Contains(path, "calendar"):
+		return "Calendar"
+	case strings.Contains(path, "contacts"):
+		return "Contacts"
+	default:
+		return "Google"
+	}
 }
