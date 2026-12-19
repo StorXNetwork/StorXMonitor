@@ -22,13 +22,13 @@ import (
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/StorXNetwork/common/errs2"
 	"github.com/StorXNetwork/StorXMonitor/private/emptyfs"
 	"github.com/StorXNetwork/StorXMonitor/private/web"
 	"github.com/StorXNetwork/StorXMonitor/satellite/analytics"
 	"github.com/StorXNetwork/StorXMonitor/satellite/console"
 	"github.com/StorXNetwork/StorXMonitor/satellite/console/consoleweb/consolewebauth"
 	"github.com/StorXNetwork/StorXMonitor/satellite/mailservice"
+	"github.com/StorXNetwork/common/errs2"
 )
 
 // Note: Error and mon are defined in service.go
@@ -308,8 +308,8 @@ func (server *Server) withAuthDeveloper(handler http.Handler) http.Handler {
 
 		defer func() {
 			if err != nil {
-				serveJSONError(ctx, w, http.StatusUnauthorized, Error.Wrap(err))
 				server.cookieAuth.RemoveTokenCookie(w)
+				serveJSONError(ctx, w, http.StatusUnauthorized, Error.Wrap(err))
 			}
 		}()
 

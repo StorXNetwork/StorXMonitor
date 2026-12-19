@@ -15,21 +15,21 @@ import (
 	"github.com/zeebo/errs"
 	"go.uber.org/zap"
 
-	"github.com/StorXNetwork/common/uuid"
 	"github.com/StorXNetwork/StorXMonitor/private/web"
 	"github.com/StorXNetwork/StorXMonitor/satellite/console"
 	"github.com/StorXNetwork/StorXMonitor/satellite/console/consoleweb/consoleapi/socialmedia"
 	"github.com/StorXNetwork/StorXMonitor/satellite/console/consoleweb/consolewebauth"
+	"github.com/StorXNetwork/common/uuid"
 )
 
 // SellerAuth exposes seller authentication endpoints.
 type SellerAuth struct {
-	log                   *zap.Logger
-	service               *Service
-	cookieAuth            *consolewebauth.CookieAuth
-	externalAddr          string
-	badPasswords          map[string]struct{}
-	badPasswordsEncoded   string
+	log                 *zap.Logger
+	service             *Service
+	cookieAuth          *consolewebauth.CookieAuth
+	externalAddr        string
+	badPasswords        map[string]struct{}
+	badPasswordsEncoded string
 }
 
 // NewSellerAuth creates a seller auth controller.
@@ -1051,10 +1051,10 @@ func (server *Server) withAuthSeller(handler http.Handler) http.Handler {
 
 		defer func() {
 			if err != nil {
-				serveAuthJSONError(w, Error.Wrap(err))
 				if server.cookieAuth != nil {
 					server.cookieAuth.RemoveTokenCookie(w)
 				}
+				serveAuthJSONError(w, Error.Wrap(err))
 			}
 		}()
 

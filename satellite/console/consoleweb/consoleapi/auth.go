@@ -823,9 +823,13 @@ func (a *Auth) Logout(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 
+	// Always expire the HttpOnly PKCE session cookies, even when the session
+	// row is already gone. JS cannot clear HttpOnly _tokenKey itself.
+	a.cookieAuth.RemoveTokenCookie(w)
+
 	_, err := a.getSessionID(r)
 	if err != nil {
-		a.serveJSONError(ctx, w, err)
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 
@@ -839,7 +843,6 @@ func (a *Auth) Logout(w http.ResponseWriter, r *http.Request) {
 	// }
 
 	a.service.RecordUserAudit(ctx, "AUTH_LOGOUT", "Session", "User logged out", nil)
-	a.cookieAuth.RemoveTokenCookie(w)
 }
 
 func CreateToken(ttl time.Duration, payload interface{}, privateKey string) (string, error) {

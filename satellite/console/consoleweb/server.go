@@ -1412,17 +1412,26 @@ func (server *Server) withAuth(handler http.Handler) http.Handler {
 
 		defer func() {
 			if err != nil {
-				web.ServeJSONError(ctx, server.log, w, http.StatusUnauthorized, console.ErrUnauthorized.Wrap(err))
+				// Expire cookies before writing the 401 body. Set-Cookie after
+				// WriteHeader is ignored, which left HttpOnly PKCE sessions stuck.
 				server.cookieAuth.RemoveTokenCookie(w)
+				web.ServeJSONError(ctx, server.log, w, http.StatusUnauthorized, console.ErrUnauthorized.Wrap(err))
 			}
 		}()
 
-		tokenInfo, err := server.cookieAuth.GetToken(r)
+		candidates, err := server.cookieAuth.GetTokenCandidates(r)
 		if err != nil {
 			return
 		}
 
-		newCtx, session, err := server.service.TokenAuth(ctx, tokenInfo.Token, time.Now())
+		var newCtx context.Context
+		var session *consoleauth.WebappSession
+		for i := len(candidates) - 1; i >= 0; i-- {
+			newCtx, session, err = server.service.TokenAuth(ctx, candidates[i].Token, time.Now())
+			if err == nil {
+				break
+			}
+		}
 		if err != nil {
 			return
 		}
@@ -1495,8 +1504,8 @@ func (server *Server) withAuthDeveloper(handler http.Handler) http.Handler {
 
 		defer func() {
 			if err != nil {
-				web.ServeJSONError(ctx, server.log, w, http.StatusUnauthorized, console.ErrUnauthorized.Wrap(err))
 				server.developerCookieAuth.RemoveTokenCookie(w)
+				web.ServeJSONError(ctx, server.log, w, http.StatusUnauthorized, console.ErrUnauthorized.Wrap(err))
 			}
 		}()
 

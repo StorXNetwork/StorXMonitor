@@ -40,31 +40,55 @@ func NewCookieAuth(settings, presenceSettings, ssoStateSettings, ssoEmailTokenSe
 	}
 }
 
-// GetToken retrieves token from request cookie, or from _tokenKey header (Swagger curl export).
-func (auth *CookieAuth) GetToken(r *http.Request) (console.TokenInfo, error) {
-	var tokenValue string
-	var expiresAt time.Time
+// GetTokenCandidates returns every parseable session token from request cookies.
+// Browsers can send both a leftover pre-HttpOnly cookie and the current HttpOnly
+// cookie under the same name; auth must be able to try each value.
+func (auth *CookieAuth) GetTokenCandidates(r *http.Request) ([]console.TokenInfo, error) {
+	var candidates []console.TokenInfo
+	var lastErr error
 
-	cookie, err := r.Cookie(auth.settings.Name)
-	if err == nil {
-		tokenValue = cookie.Value
-		expiresAt = cookie.Expires
-	} else {
-		tokenValue = r.Header.Get(auth.settings.Name)
-		if tokenValue == "" {
-			return console.TokenInfo{}, err
+	for _, cookie := range r.Cookies() {
+		if cookie.Name != auth.settings.Name || cookie.Value == "" {
+			continue
 		}
+		token, err := consoleauth.FromBase64URLString(cookie.Value)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		candidates = append(candidates, console.TokenInfo{
+			Token:     token,
+			ExpiresAt: cookie.Expires,
+		})
+	}
+	if len(candidates) > 0 {
+		return candidates, nil
+	}
+
+	tokenValue := r.Header.Get(auth.settings.Name)
+	if tokenValue == "" {
+		if lastErr != nil {
+			return nil, lastErr
+		}
+		return nil, http.ErrNoCookie
 	}
 
 	token, err := consoleauth.FromBase64URLString(tokenValue)
 	if err != nil {
+		return nil, err
+	}
+	return []console.TokenInfo{{Token: token}}, nil
+}
+
+// GetToken retrieves token from request cookie, or from _tokenKey header (Swagger curl export).
+// When duplicate cookies exist, the last parseable value wins so a fresh PKCE login
+// is preferred over a leftover pre-HttpOnly cookie.
+func (auth *CookieAuth) GetToken(r *http.Request) (console.TokenInfo, error) {
+	candidates, err := auth.GetTokenCandidates(r)
+	if err != nil {
 		return console.TokenInfo{}, err
 	}
-
-	return console.TokenInfo{
-		Token:     token,
-		ExpiresAt: expiresAt,
-	}, nil
+	return candidates[len(candidates)-1], nil
 }
 
 // SetTokenCookie sets the session token cookie — HttpOnly and Secure, so it is
@@ -94,28 +118,32 @@ func (auth *CookieAuth) SetTokenCookie(w http.ResponseWriter, tokenInfo console.
 	})
 }
 
-// RemoveTokenCookie removes the session token cookie and its presence cookie.
+// expireCookie writes a deletion cookie. Browsers only drop a cookie when name,
+// path, domain, Secure, and HttpOnly match the cookie that was stored.
+func expireCookie(w http.ResponseWriter, domain, name, path string, httpOnly, secure bool) {
+	http.SetCookie(w, &http.Cookie{
+		Domain:   domain,
+		Name:     name,
+		Value:    "",
+		Path:     path,
+		Expires:  time.Unix(0, 0),
+		MaxAge:   -1,
+		HttpOnly: httpOnly,
+		Secure:   secure,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
+// RemoveTokenCookie removes the session token cookie, its presence cookie, and
+// the legacy non-HttpOnly / non-Secure variants left from earlier logins.
 func (auth *CookieAuth) RemoveTokenCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Domain:   auth.domain,
-		Name:     auth.settings.Name,
-		Value:    "",
-		Path:     auth.settings.Path,
-		Expires:  time.Unix(0, 0),
-		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-	})
-	http.SetCookie(w, &http.Cookie{
-		Domain:   auth.domain,
-		Name:     auth.presenceSettings.Name,
-		Value:    "",
-		Path:     auth.presenceSettings.Path,
-		Expires:  time.Unix(0, 0),
-		HttpOnly: false,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
-	})
+	expireCookie(w, auth.domain, auth.settings.Name, auth.settings.Path, true, true)
+	expireCookie(w, auth.domain, auth.settings.Name, auth.settings.Path, false, false)
+	expireCookie(w, auth.domain, auth.settings.Name, auth.settings.Path, false, true)
+	if auth.presenceSettings.Name != "" {
+		expireCookie(w, auth.domain, auth.presenceSettings.Name, auth.presenceSettings.Path, false, true)
+		expireCookie(w, auth.domain, auth.presenceSettings.Name, auth.presenceSettings.Path, false, false)
+	}
 }
 
 // GetTokenCookieName returns the name of the cookie storing the session token.
