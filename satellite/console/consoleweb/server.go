@@ -418,6 +418,7 @@ func NewServer(logger *zap.Logger, config Config, service *console.Service, cons
 	router.Handle("/api/v0/{kind}-config/{partner}", server.withCORS(http.HandlerFunc(server.partnerUIConfigHandler)))
 	router.HandleFunc("/registrationToken/", server.createRegistrationTokenHandler)
 	router.HandleFunc("/robots.txt", server.seoHandler)
+	router.HandleFunc("/.well-known/microsoft-identity-association.json", server.microsoftIdentityAssociationHandler)
 
 	projectsController := consoleapi.NewProjects(logger, service)
 
@@ -1134,11 +1135,15 @@ func NewFrontendServer(logger *zap.Logger, config Config, listener net.Listener,
 		router.HandleFunc("/robots.txt", func(w http.ResponseWriter, r *http.Request) {
 			proxy.ServeHTTP(w, r)
 		})
+		router.HandleFunc("/.well-known/microsoft-identity-association.json", func(w http.ResponseWriter, r *http.Request) {
+			proxy.ServeHTTP(w, r)
+		})
 	}
 
 	fs := http.FileServer(http.Dir(server.config.StaticDir))
 
 	router.HandleFunc("/robots.txt", server.seoHandler)
+	router.HandleFunc("/.well-known/microsoft-identity-association.json", server.microsoftIdentityAssociationHandler)
 	router.HandleFunc("/google665de0676f5e8d68.html", server.googleVerificationHandler("google665de0676f5e8d68.html"))
 	router.HandleFunc("/googled09d42a140c27991.html", server.googleVerificationHandler("googled09d42a140c27991.html"))
 	router.HandleFunc("/trust-source", server.trustSourceHandler)
@@ -1298,6 +1303,39 @@ func (server *Server) googleVerificationHandler(googleHTML string) http.HandlerF
 		w.Header().Set("Content-Type", "text/plain")
 		w.Write([]byte(`google-site-verification: ` + googleHTML))
 	})
+}
+
+// microsoftIdentityAssociationHandler serves the Microsoft Entra publisher-domain
+// verification document. Content-Type must be application/json.
+func (server *Server) microsoftIdentityAssociationHandler(w http.ResponseWriter, r *http.Request) {
+	type associatedApplication struct {
+		ApplicationID string `json:"applicationId"`
+	}
+	payload := struct {
+		AssociatedApplications []associatedApplication `json:"associatedApplications"`
+	}{}
+
+	seen := map[string]struct{}{}
+	add := func(id string) {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			return
+		}
+		if _, ok := seen[id]; ok {
+			return
+		}
+		seen[id] = struct{}{}
+		payload.AssociatedApplications = append(payload.AssociatedApplications, associatedApplication{ApplicationID: id})
+	}
+
+	add(server.config.OutlookClientID)
+	// CyberLS Entra app currently used for publisher-domain verification.
+	add("ac056a8e-dde4-4b69-be0e-35ef3adb5a4f")
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if err := json.NewEncoder(w).Encode(payload); err != nil {
+		server.log.Error("failed to write microsoft identity association", zap.Error(err))
+	}
 }
 
 // defaultTrustSource is used when the satellite has no public contact address.
