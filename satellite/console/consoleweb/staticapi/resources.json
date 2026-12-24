@@ -12,10 +12,16 @@
     "link": "/guides?type=cyberls-login"
   },
   {
-    "name": "How to Connect Google Account in CyberLs",
-    "desc": "Step-by-step guide to link your Google account for backup",
+    "name": "How to Connect Google Workspace Account in CyberLs",
+    "desc": "Connect a Google Workspace admin account and select mailboxes for backup",
     "type": "url",
     "link": "/guides?type=cyberls-google-connect"
+  },
+  {
+    "name": "How to Connect Personal Google Account in CyberLs",
+    "desc": "Connect a personal Google account and choose services for backup",
+    "type": "url",
+    "link": "/guides?type=cyberls-google-connect-personal"
   },
   {
     "name": "How to Set Up Domain-Wide Delegation",
@@ -34,6 +40,18 @@
     "desc": "Bootstrap, start, stop, and upgrade a CyberLs storage node with shell scripts",
     "type": "url",
     "link": "/guides?type=cyberls-storage-node-shell"
+  },
+  {
+    "name": "Share Access in CyberLs",
+    "desc": "Invite a user and share Gmail, Drive, Contacts, and Calendar for restore and download",
+    "type": "url",
+    "link": "/guides?type=cyberls-google-share-access"
+  },
+  {
+    "name": "How to Restore Google Data in CyberLs",
+    "desc": "Restore Gmail, Drive, Contacts, and Calendar for corporate and personal Google accounts",
+    "type": "url",
+    "link": "/guides?type=cyberls-google-restore"
   },
   {
     "name": "Blogs",

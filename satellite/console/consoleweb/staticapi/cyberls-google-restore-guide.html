@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberLs – How to Restore Google Data</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@100..900&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: "Geologica", sans-serif;
+            margin: 0;
+            color: #1a1a1a;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 0 24px;
+        }
+
+        .sec-terms-condition {
+            padding: 60px 0;
+        }
+
+        .sec-terms-condition p {
+            font-size: 14px;
+            line-height: 24px;
+            color: #606060;
+            margin-bottom: 20px;
+        }
+
+        .sec-terms-condition h2 {
+            font-size: 28px;
+            line-height: 38px;
+            margin: 0 0 16px;
+            color: #1a1a1a;
+        }
+
+        .sec-terms-condition h3 {
+            font-size: 22px;
+            line-height: 32px;
+            margin: 30px 0 10px;
+            color: #1a1a1a;
+        }
+
+        .sec-terms-condition ol {
+            padding-left: 18px;
+            margin-bottom: 20px;
+        }
+
+        .sec-terms-condition ol li {
+            font-size: 14px;
+            line-height: 24px;
+            color: #606060;
+            margin-bottom: 10px;
+        }
+
+        .sec-terms-condition a {
+            color: #0052FF;
+            text-decoration: none;
+        }
+
+        .sec-terms-condition a:hover {
+            text-decoration: underline;
+        }
+
+        .img-wrapper {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .img-wrapper img {
+            max-width: 800px;
+            width: 100%;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sec-terms-condition">
+        <div class="container">
+            <div class="terms-condition-wrapper">
+
+                <h2>How to restore Google data in CyberLs ?</h2>
+
+                <p>
+                    Note: Before you continue the restoration make sure you have the data Backed up into the Cyberls
+                    network.
+                </p>
+
+                <p>
+                    Let’s see how we can perform the restoration of the Google data from the cyberLs to the Google based
+                    on the services and the Account Type.
+                </p>
+
+                <h3>Corporate Admin flow to restore the data in Gmail</h3>
+
+                <ol>
+                    <li>Login to the CyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the corporate user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with corporate user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Select the Gmail service and select the mails that need to be restored in the corporate user
+                        gmail service.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-4.png"
+                        alt="Select Gmail messages to restore for the corporate user">
+                </div>
+
+                <ol start="5">
+                    <li>Select the restore button and then you shall see the pop up asking to provide the access to the
+                        scope (<a href="https://www.googleapis.com/auth/gmail.insert">https://www.googleapis.com/auth/gmail.insert</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-5.png"
+                        alt="Restore permission popup asking for gmail.insert scope">
+                </div>
+
+                <ol start="6">
+                    <li>Go to the Admin console page and click on the edit option present in the existing domain wide
+                        delegation created already during the onboarding process and add the scope
+                        “https://www.googleapis.com/auth/gmail.insert” into that and save.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-6.png"
+                        alt="Add gmail.insert scope in Google Admin domain-wide delegation">
+                </div>
+
+                <ol start="7">
+                    <li>Now retry the restoration of the google mail data from cyberLs to the google gmail service of
+                        the respective user.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-7.png"
+                        alt="Retry Gmail restore after domain-wide delegation is updated">
+                </div>
+
+                <ol start="8">
+                    <li>Wait for the restoration to be initiate successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-8.png"
+                        alt="Gmail restoration initiated successfully">
+                </div>
+
+                <ol start="9">
+                    <li>Once the restoration is done successfully go back to the google mail and check the restoration
+                        of the google mail data Confirming the Restoration.</li>
+                </ol>
+
+                <h3>Corporate Admin Flow to restore the data in the Drive</h3>
+
+                <ol>
+                    <li>Login to the CyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the corporate user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with corporate user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Now select the Drive service and you will find the list of the drive data and select the drive
+                        data that needs to be restored in the user account.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-9.png"
+                        alt="Select Drive files to restore for the corporate user">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button and then you will be asked for permission to restore the data into
+                        the corporate user account (<a
+                            href="https://www.googleapis.com/auth/drive.file">https://www.googleapis.com/auth/drive.file</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-10.png"
+                        alt="Restore permission popup asking for drive.file scope">
+                </div>
+
+                <ol start="6">
+                    <li>Go to the admin console page and click on the edit option present in the existing domain wide
+                        delegation setup for the cyberLs and then add the scope
+                        “https://www.googleapis.com/auth/drive.file”.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-11.png"
+                        alt="Add drive.file scope in Google Admin domain-wide delegation">
+                </div>
+
+                <ol start="7">
+                    <li>Now retry the restoration of the Google Drive data from the cyberLS to the google Drive service
+                        of the Respective user.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-12.png"
+                        alt="Retry Drive restore after domain-wide delegation is updated">
+                </div>
+
+                <ol start="8">
+                    <li>Wait for the restoration of the data to Initiate successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-13.png"
+                        alt="Drive restoration initiated successfully">
+                </div>
+
+                <ol start="9">
+                    <li>Once the restoration is done completely you can go to the Google Drive and check the restored
+                        data from the CyberLs to the Google Network.</li>
+                </ol>
+
+                <h3>Corporate Admin Flow to restore the data in the Contacts.</h3>
+
+                <ol>
+                    <li>Login to the CyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the corporate user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with corporate user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Now select the Service as Contacts and you will find the list of the contact data that is
+                        backed up by the cyberLs during the onboarding process. Select the contact data that needs to
+                        be restored.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-14.png"
+                        alt="Select Contacts to restore for the corporate user">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button then you will be asked the scope permission to restore the google
+                        contact data into the corporate User account (<a
+                            href="https://www.googleapis.com/auth/contacts">https://www.googleapis.com/auth/contacts</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-15.png"
+                        alt="Restore permission popup asking for contacts scope">
+                </div>
+
+                <ol start="6">
+                    <li>Go to the admin console page and click on the edit option present in the existing domain wide
+                        delegation setup for the cyberLs and then add the scope
+                        “https://www.googleapis.com/auth/contacts”.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-16.png"
+                        alt="Add contacts scope in Google Admin domain-wide delegation">
+                </div>
+
+                <ol start="7">
+                    <li>Now retry the restoration of the google Contact data from the cyberLs to the google Contact
+                        service of the Respective User.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-17.png"
+                        alt="Retry Contacts restore after domain-wide delegation is updated">
+                </div>
+
+                <ol start="8">
+                    <li>Wait for the restoration of the data to Initiate successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-18.png"
+                        alt="Contacts restoration initiated successfully">
+                </div>
+
+                <ol start="9">
+                    <li>Once the restoration is done completely you can go to the Google Contacts and check the
+                        restored contact data from the CyberLs to the Google Network.</li>
+                </ol>
+
+                <h3>Corporate Admin flow to restore the data in the Calender.</h3>
+
+                <ol>
+                    <li>Login to the CyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the corporate user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with corporate user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Now select the service as Calendar and you will find the events of the calendar that are backed
+                        up earlier, Select the calendar events that needs to be restored.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-19.png"
+                        alt="Select Calendar events to restore for the corporate user">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button then you will be asked for the scope permission to restore the
+                        Google Calender data into the corporate User account (<a
+                            href="https://www.googleapis.com/auth/calendar.events">https://www.googleapis.com/auth/calendar.events</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-20.png"
+                        alt="Restore permission popup asking for calendar.events scope">
+                </div>
+
+                <ol start="6">
+                    <li>Go to the admin console page and click on the edit option present in the existing domain wide
+                        delegation setup for the cyberLs and then add the scope
+                        “https://www.googleapis.com/auth/calendar.events”.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-21.png"
+                        alt="Add calendar.events scope in Google Admin domain-wide delegation">
+                </div>
+
+                <ol start="7">
+                    <li>Now retry the restoration of the google calendar events from the cyberLs to the Google calendar
+                        Service of the respective user.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-22.png"
+                        alt="Retry Calendar restore after domain-wide delegation is updated">
+                </div>
+
+                <ol start="8">
+                    <li>Wait for the restoration of the data to Initiate successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-23.png"
+                        alt="Calendar restoration initiated successfully">
+                </div>
+
+                <ol start="9">
+                    <li>Once the restoration is done completely you can go to the Google Calendar and check the
+                        restored calendar events from the CyberLs to the Google Network.</li>
+                </ol>
+
+                <h3>Restoration of the Google data in the Personal User account</h3>
+
+                <p>
+                    Now lets see the steps for the Restoration of the Google data in the Personal User account can be
+                    done.
+                </p>
+
+                <h3>Restoration of the Gmail Data in the Personal account.</h3>
+
+                <ol>
+                    <li>Login to the cyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the Personal user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with personal user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Select the Gmail service and select the mails that need to be restored in the Personal user
+                        gmail service.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-24.png"
+                        alt="Select Gmail messages to restore for the personal account">
+                </div>
+
+                <ol start="5">
+                    <li>Select the restore button and then you shall see the pop up asking to provide the access to the
+                        scope (<a href="https://www.googleapis.com/auth/gmail.insert">https://www.googleapis.com/auth/gmail.insert</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-25.png"
+                        alt="Personal Gmail restore permission popup">
+                </div>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-26.png"
+                        alt="Grant gmail.insert access for personal Gmail restore">
+                </div>
+
+                <ol start="6">
+                    <li>Once the permission is granted successfully you will see the restoration to initiate
+                        successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-27.png"
+                        alt="Personal Gmail restoration initiated successfully">
+                </div>
+
+                <ol start="7">
+                    <li>Once done you can Navigate to the google mail Inbox list and search for the restored mail from
+                        the cyberLs to the Google mail.</li>
+                </ol>
+
+                <h3>Restoration of the Google Drive Data in the Personal account.</h3>
+
+                <ol>
+                    <li>Login to the cyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the Personal user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with personal user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Select the Google Drive service and select the Drive data that need to be restored in the
+                        Personal user Google Drive service. Click on the Version as shown below to find the restore and
+                        download buttons.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-28.png"
+                        alt="Drive version history with restore and download buttons">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button and then you will be asked for permission to restore the data into
+                        the Personal user account (<a
+                            href="https://www.googleapis.com/auth/drive.file">https://www.googleapis.com/auth/drive.file</a>).
+                        Grant the access.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-29.png"
+                        alt="Personal Drive restore permission popup">
+                </div>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-30.png"
+                        alt="Grant drive.file access for personal Drive restore">
+                </div>
+
+                <ol start="6">
+                    <li>Once the permission is granted successfully you will see the restoration to initiate
+                        successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-31.png"
+                        alt="Personal Drive restoration initiated successfully">
+                </div>
+
+                <ol start="7">
+                    <li>Once done you can Navigate to the google Drive list and search for the restored Drive data from
+                        the cyberLs to the Google Drive.</li>
+                </ol>
+
+                <h3>Restoration of the Google Contact Data in the Personal account.</h3>
+
+                <ol>
+                    <li>Login to the cyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the Personal user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with personal user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Select the Google Contact service and select the contact data that need to be restored in the
+                        Personal user Google Contact service.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-32.png"
+                        alt="Select Contacts to restore for the personal account">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button then you will be asked for the scope permission to restore the
+                        google contact data into the Personal User account (<a
+                            href="https://www.googleapis.com/auth/contacts">https://www.googleapis.com/auth/contacts</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-33.png"
+                        alt="Personal Contacts restore permission popup">
+                </div>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-34.png"
+                        alt="Grant contacts access for personal Contacts restore">
+                </div>
+
+                <ol start="6">
+                    <li>Once the permission is granted successfully you will see the restoration to initiate
+                        successfully.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-35.png"
+                        alt="Personal Contacts restoration initiated successfully">
+                </div>
+
+                <ol start="7">
+                    <li>Once done you can Navigate to the google Contact list and search for the restored Contact data
+                        from the cyberLs to the Google Contact.</li>
+                </ol>
+
+                <h3>Restoration of the Google Calendar Data in the Personal account.</h3>
+
+                <ol>
+                    <li>Login to the cyberLs using the Url “<a href="https://cyberls.com/">https://cyberls.com/</a>”
+                        and select Sign in with Google.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-1.png"
+                        alt="CyberLs login with Sign in with Google">
+                </div>
+
+                <ol start="2">
+                    <li>Once you have logged in to the cyberLs you will be taken to the Dashboard page of the cyberLs.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-2.png"
+                        alt="CyberLs dashboard after login">
+                </div>
+
+                <ol start="3">
+                    <li>Select the User and groups from the sidebar and select the Personal user account you need to
+                        perform the restoration of the data to.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-3.png"
+                        alt="User and Groups with personal user account selected">
+                </div>
+
+                <ol start="4">
+                    <li>Select the Google Calendar service and select the calendar events that need to be restored in
+                        the Personal user Google Calendar service.</li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-36.png"
+                        alt="Select Calendar events to restore for the personal account">
+                </div>
+
+                <ol start="5">
+                    <li>Click on the restore button then you will be asked for the scope permission to restore the
+                        Google Calendar data into the Personal User account (<a
+                            href="https://www.googleapis.com/auth/calendar.events">https://www.googleapis.com/auth/calendar.events</a>).
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-37.png"
+                        alt="Personal Calendar restore permission popup">
+                </div>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-38.png"
+                        alt="Grant calendar.events access for personal Calendar restore">
+                </div>
+
+                <ol start="6">
+                    <li>Once the permission is granted successfully you will see restoration to initiate successfully.
+                    </li>
+                </ol>
+
+                <div class="img-wrapper">
+                    <img src="/static/resources/cyberls-google-restore/img-39.png"
+                        alt="Personal Calendar restoration initiated successfully">
+                </div>
+
+                <ol start="7">
+                    <li>Once done you can Navigate to the google Calendar list and search for the restored Calendar
+                        events data from the cyberLs to the Google Calendar.</li>
+                </ol>
+
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

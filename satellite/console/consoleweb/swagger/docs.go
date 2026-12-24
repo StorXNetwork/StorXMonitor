@@ -4838,9 +4838,12 @@ const docTemplate = `{
                             "cyberls-signup",
                             "cyberls-login",
                             "cyberls-google-connect",
+                            "cyberls-google-connect-personal",
                             "cyberls-domain-wide-delegation",
                             "cyberls-2fa",
-                            "cyberls-storage-node-shell"
+                            "cyberls-storage-node-shell",
+                            "cyberls-google-share-access",
+                            "cyberls-google-restore"
                         ],
                         "type": "string",
                         "description": "Guide identifier",

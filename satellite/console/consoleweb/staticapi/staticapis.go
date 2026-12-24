@@ -44,6 +44,9 @@ var cyberlsLoginGuide []byte
 //go:embed cyberls-google-connect-guide.html
 var cyberlsGoogleConnectGuide []byte
 
+//go:embed cyberls-google-connect-personal-guide.html
+var cyberlsGoogleConnectPersonalGuide []byte
+
 //go:embed cyberls-domain-wide-delegation-guide.html
 var cyberlsDomainWideDelegationGuide []byte
 
@@ -52,6 +55,12 @@ var cyberls2FAGuide []byte
 
 //go:embed cyberls-storage-node-shell-guide.html
 var cyberlsStorageNodeShellGuide []byte
+
+//go:embed cyberls-google-restore-guide.html
+var cyberlsGoogleRestoreGuide []byte
+
+//go:embed cyberls-google-share-access-guide.html
+var cyberlsGoogleShareAccessGuide []byte
 
 //go:embed cyberls-ms-signup-guide.html
 var cyberlsMSSignupGuide []byte
@@ -133,12 +142,12 @@ func HandleUserGuidelineforApp(w http.ResponseWriter, r *http.Request) {
 // @Description  **Full route:** `GET /guides` (server root, not under `/api/v0`).
 //
 // Serves embedded HTML guides. Use the `type` query parameter to select which guide to return.
-// Active CyberLs guides: Google (cyberls-signup, cyberls-login, cyberls-google-connect, cyberls-domain-wide-delegation, cyberls-2fa, cyberls-storage-node-shell)
+// Active CyberLs guides: Google (cyberls-signup, cyberls-login, cyberls-google-connect, cyberls-google-connect-personal, cyberls-domain-wide-delegation, cyberls-2fa, cyberls-storage-node-shell, cyberls-google-share-access, cyberls-google-restore)
 // and Microsoft (cyberls-ms-signup, cyberls-ms-login, cyberls-ms-2fa, cyberls-ms-account-addition, cyberls-ms-invite).
 // Guide screenshots are served from `/static/resources/cyberls-*` (e.g. `/static/resources/cyberls-ms-signup/img-1.png`).
 // @Tags         static-api
 // @Produce      html
-// @Param        type  query  string  true  "Guide identifier"  Enums(cyberls-signup, cyberls-login, cyberls-google-connect, cyberls-domain-wide-delegation, cyberls-2fa, cyberls-storage-node-shell, cyberls-ms-signup, cyberls-ms-login, cyberls-ms-2fa, cyberls-ms-account-addition, cyberls-ms-invite)
+// @Param        type  query  string  true  "Guide identifier"  Enums(cyberls-signup, cyberls-login, cyberls-google-connect, cyberls-google-connect-personal, cyberls-domain-wide-delegation, cyberls-2fa, cyberls-storage-node-shell, cyberls-google-share-access, cyberls-google-restore, cyberls-ms-signup, cyberls-ms-login, cyberls-ms-2fa, cyberls-ms-account-addition, cyberls-ms-invite)
 // @Success      200   {string}  string  "HTML guide page"
 // @Failure      404   {string}  string  "Guide not found"
 // @Failure      405   {string}  string  "Method Not Allowed"
@@ -161,6 +170,9 @@ func HandleGuides(w http.ResponseWriter, r *http.Request) {
 	case "cyberls-google-connect":
 		w.Write(cyberlsGoogleConnectGuide)
 
+	case "cyberls-google-connect-personal":
+		w.Write(cyberlsGoogleConnectPersonalGuide)
+
 	case "cyberls-domain-wide-delegation":
 		w.Write(cyberlsDomainWideDelegationGuide)
 
@@ -169,6 +181,12 @@ func HandleGuides(w http.ResponseWriter, r *http.Request) {
 
 	case "cyberls-storage-node-shell":
 		w.Write(cyberlsStorageNodeShellGuide)
+
+	case "cyberls-google-share-access":
+		w.Write(cyberlsGoogleShareAccessGuide)
+
+	case "cyberls-google-restore":
+		w.Write(cyberlsGoogleRestoreGuide)
 
 	case "cyberls-ms-signup":
 		w.Write(cyberlsMSSignupGuide)

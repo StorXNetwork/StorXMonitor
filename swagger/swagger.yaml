@@ -7360,6 +7360,7 @@ paths:
         - cyberls-signup
         - cyberls-login
         - cyberls-google-connect
+        - cyberls-google-connect-personal
         - cyberls-domain-wide-delegation
         - cyberls-2fa
         - cyberls-storage-node-shell
